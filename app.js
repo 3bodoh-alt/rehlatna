@@ -2,7 +2,6 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,onSnapshot,getDoc,getDocFromServer,setDoc,deleteDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {firebaseConfig} from "./firebase-config.js";
-import {SEED_TRIP,SEED_PLACES} from "./seed.js";
 
 // رحلة واحدة مشتركة بين عبدالله وزوجته: trips/main (+ places، photos). الصلاحية في قواعد Firestore بالإيميل
 const TRIP="main";
@@ -177,10 +176,9 @@ $("g-in").onclick=async()=>{gate("رحلاتنا الخاصة",true,"");try{awai
 getRedirectResult(auth).catch(()=>{});
 
 let unsubs=[];
-async function seedIfEmpty(){
-  // نكتب الجدول الأول بس لو السيرفر أكّد إن الرحلة ما لها وجود (مو من الذاكرة المحلية)
-  try{const s=await getDocFromServer(doc(db,"trips",TRIP));if(s.exists())return;
-    const b=writeBatch(db);b.set(doc(db,"trips",TRIP),SEED_TRIP);for(const p of SEED_PLACES)b.set(doc(db,"trips",TRIP,"places",p.id),p.data);await b.commit()}
+async function checkAccess(){
+  // نتأكد من الصلاحية قبل الاشتراك؛ بدون نت نكمل من الذاكرة المحلية
+  try{await getDocFromServer(doc(db,"trips",TRIP))}
   catch(e){if(e?.code==="permission-denied")throw e}
 }
 function denied(){unsubs.forEach(u=>u());unsubs=[];S.canWrite=false;
@@ -192,7 +190,7 @@ onAuthStateChanged(auth,async u=>{
   if(!u){S.canWrite=false;gate("رحلاتنا الخاصة",true);return}
   gate("جاري التحميل…",false);
   $("who").innerHTML="";$("who").append(u.email||"");const so=document.createElement("button");so.textContent="خروج";so.onclick=()=>signOut(auth);$("who").append(so);
-  try{await seedIfEmpty()}catch(e){return denied()}
+  try{await checkAccess()}catch(e){return denied()}
   S.canWrite=true;
   unsubs.push(onSnapshot(doc(db,"trips",TRIP),s=>{S.trip=s.exists()?{...s.data()}:{};gate("");render()},e=>e.code==="permission-denied"&&denied()));
   unsubs.push(onSnapshot(collection(db,"trips",TRIP,"places"),snap=>{S.places=snap.docs.map(d=>({id:d.id,...d.data()}));gate("");render()},e=>e.code==="permission-denied"&&denied()));
