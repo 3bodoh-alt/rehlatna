@@ -114,10 +114,10 @@ function openEd(id){
   dayOpts();$("f-links").value=(p?.links||[]).join("\n");$("f-note").value=p?.note||"";
   $("f-day").value=String(p?.day||0);$("f-time").value=p?.time||"";
   $("ed-del").hidden=!p;$("ed-err").textContent="";$("ph-msg").textContent="";
-  linkView();renderPhotos();$("sheet").hidden=false;document.body.style.overflow="hidden";
+  linkView();renderPhotos();$("sheet").hidden=false;$("scroller").style.overflow="hidden";
   if(!p)setTimeout(()=>$("f-name").focus(),50);
 }
-function closeEd(){$("sheet").hidden=true;document.body.style.overflow="";S.edit=null}
+function closeEd(){$("sheet").hidden=true;$("scroller").style.overflow="";S.edit=null}
 $("ed-close").onclick=closeEd;
 $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeEd()});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden)closeEd()});
