@@ -201,3 +201,8 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 // منع التكبير بالقرص في iOS
 for(const ev of["gesturestart","gesturechange","gestureend"])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+// عنوان صغير يظهر فوق لما يختفي العنوان الكبير
+const navT=$("nav-t"),navB=$("navbar"),titleIO=new IntersectionObserver(es=>{for(const e of es)if(!e.target.closest("section").hidden)navB.classList.toggle("on",!e.isIntersecting)},{rootMargin:"-50px 0px 0px 0px"});
+document.querySelectorAll(".head h1").forEach(h=>titleIO.observe(h));
+const syncNav=()=>{const h=document.querySelector(`#v-${S.view} .head h1`);navT.textContent=h?h.textContent:"";if(!h)navB.classList.remove("on")};
+addEventListener("hashchange",syncNav);document.addEventListener("click",()=>setTimeout(syncNav),true);syncNav();
