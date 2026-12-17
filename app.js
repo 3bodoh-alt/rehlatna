@@ -165,7 +165,7 @@ function renderToday(){
     <div class="tc"><button class="n" data-id="${esc(p.id)}"><h3>${svg(ptype(p))}${esc(p.name)}</h3>${p.note?`<p>${esc(p.note)}</p>`:""}</button>
       <div class="acts"><a class="pill" href="${esc(mapsUrl(p))}" target="_blank" rel="noopener">${svg("map")}خذني</a>${p.tr?`<button class="pill" data-drv="${esc(p.id)}">${svg("car")}للسوّاق</button>`:""}</div></div>
     <span class="hd" aria-label="اسحب لتغيير الترتيب">${svg("grip")}</span></div>`;
-  $("t-body").innerHTML=head+(ps.length?`<div class="tl" id="tl">${ps.map(row).join("")}</div>`:
+  $("t-body").innerHTML=head+(ps.length?`<div class="tl${ps.some(p=>p.time)?"":" nt"}" id="tl">${ps.map(row).join("")}</div>`:
     `<div class="empty"><span class="ic">${svg("cal")}</span><strong>يوم ${num(S.day)} فاضي</strong>اختاري أماكن من ${esc(cname(x.city)||"التخطيط")} وحطيها في هذا اليوم.<button data-go="plan" data-city="${esc(x.city||S.city)}">افتحي التخطيط</button></div>`)
     +(un?`<p class="sub2">${num(un)} من «ما نفوّته» ما لها يوم بعد.</p>`:"");
 }
