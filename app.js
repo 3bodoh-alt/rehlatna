@@ -198,3 +198,6 @@ onAuthStateChanged(auth,async u=>{
 });
 
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+// منع التكبير بالقرص في iOS
+for(const ev of["gesturestart","gesturechange","gestureend"])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
