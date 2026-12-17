@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>رحلاتنا</title>
+
+<meta name="theme-color" content="#2a2170">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="رحلاتنا">
+<style>
+@font-face{font-family:"Thmanyah Sans";src:url("thmanyah-sans-regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Thmanyah Sans";src:url("thmanyah-sans-bold.woff2") format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f9,#0d0c14);--card:light-dark(#fff,#1a1826);--fill:light-dark(#ecebf2,#272436);--ink:light-dark(#16141f,#f2f0f8);--sub:light-dark(#6b6878,#a19eb0);--sep:light-dark(rgba(22,20,31,.1),rgba(255,255,255,.1));--night:#2a2170;--mad:light-dark(#0e6b5c,#4fc7ae);--madbg:light-dark(#e3f3ef,#11302a);--ist:light-dark(#4b3bb5,#a99cff);--istbg:light-dark(#ecebfb,#221d45);--acc:#ff6f4d;--onacc:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Thmanyah Sans",-apple-system,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;min-height:44px}
+input,select,textarea{font-size:16px;width:100%;background:var(--fill);border:0;border-radius:12px;padding:11px 14px}
+textarea{min-height:84px;resize:vertical}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h1,h2,h3{margin:0;font-weight:700;line-height:1.15}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.note{background:var(--fill);color:var(--sub);font-size:14px;text-align:center;padding:8px 16px}
+.hero{background:var(--night);color:#fff;padding:calc(env(safe-area-inset-top) + 22px) 0 30px}
+.hero .top{display:flex;justify-content:space-between;align-items:center;font-size:15px;opacity:.85}
+.count{text-align:center;padding:34px 0 18px}
+.count b{display:block;font-size:clamp(84px,26vw,132px);line-height:1;font-weight:700;letter-spacing:-.02em}
+.count span{font-size:19px;opacity:.85}
+.route{display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;opacity:.9;flex-wrap:wrap}
+.route i{width:22px;height:1px;background:rgba(255,255,255,.5)}
+.datebox{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:18px;font-size:14px}
+.datebox input{width:auto;background:rgba(255,255,255,.14);color:#fff;color-scheme:dark;padding:8px 12px}
+</style>
+<style>
+.gate{position:fixed;inset:0;z-index:60;background:var(--night);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+.gate h1{font-size:40px}.gate p{margin:0;opacity:.85;max-width:320px}
+.gate button{background:#fff;color:#16141f;border-radius:99px;padding:0 26px;font-weight:700;font-size:17px;min-height:52px}
+.gate .m{font-size:14px;min-height:1.5em;color:#ffd0c4}
+.who{font-size:13px;opacity:.8}
+.who button{min-height:0;color:inherit;text-decoration:underline;font-size:13px;margin-inline-start:6px}
+</style>
+<div class="gate" id="gate"><h1>رحلاتنا</h1><p id="g-text">جاري التحميل…</p><button id="g-in" hidden>الدخول بحساب Google</button><div class="m" id="g-msg"></div></div>
+<div id="offline" class="note" hidden></div>
+
+<section id="v-home">
+  <div class="hero"><div class="wrap">
+    <div class="top"><span>رحلاتنا</span><span id="h-today"></span></div>
+    <div class="who" id="who"></div>
+    <div class="count"><b id="h-days">—</b><span id="h-label">حدد تاريخ السفر</span></div>
+    <div class="route"><span>الدمام</span><i></i><span>المدينة المنورة</span><i></i><span>إسطنبول</span><i></i><span>الدمام</span></div>
+    <label class="datebox">تاريخ السفر <input type="date" id="f-date"></label>
+  </div></div>
+
+  <style>
+  .chapters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:-18px}
+  .ch{border-radius:18px;padding:16px;text-align:start;display:flex;flex-direction:column;gap:4px;min-height:132px}
+  .ch small{font-size:13px;opacity:.8}.ch h2{font-size:22px}.ch p{margin:auto 0 0;font-size:14px}
+  .ch.mad{background:var(--madbg);color:var(--mad)}.ch.ist{background:var(--istbg);color:var(--ist)}
+  .quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+  .quick button{background:var(--card);border-radius:14px;display:flex;align-items:center;gap:10px;padding:12px 14px;font-weight:700;border:1px solid var(--sep)}
+  .quick em{font-style:normal;color:var(--sub);font-weight:400;font-size:13px;margin-inline-start:auto}
+  </style>
+  <div class="wrap">
+    <div class="chapters">
+      <button class="ch mad" data-go="plan" data-city="madinah"><small>الفصل الأول</small><h2>المدينة المنورة</h2><p id="c-madinah">لا أماكن بعد</p></button>
+      <button class="ch ist" data-go="plan" data-city="istanbul"><small>الفصل الثاني</small><h2>إسطنبول</h2><p id="c-istanbul">لا أماكن بعد</p></button>
+    </div>
+    <div class="quick">
+      <button data-go="today">اليوم <em>الخطة</em></button>
+      <button data-add>مكان جديد <em>+</em></button>
+    </div>
+  </div>
+</section>
+
+<style>
+.head{padding:calc(env(safe-area-inset-top) + 20px) 0 12px}
+.head h1{font-size:32px}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
+.seg button{background:var(--fill);border-radius:99px;padding:0 16px;min-height:40px;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.seg.city button[aria-pressed=true][data-c=madinah]{background:var(--mad);color:#fff}
+.seg.city button[aria-pressed=true][data-c=istanbul]{background:var(--ist);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:10px}
+.card{background:var(--card);border-radius:16px;overflow:hidden;text-align:start;display:flex;flex-direction:column;border:1px solid var(--sep);padding:0}
+.cover{aspect-ratio:4/3;background:var(--fill);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;color:var(--sub);width:100%;object-fit:cover}
+.card .b{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
+.card h3{font-size:16px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.tag{border-radius:99px;padding:2px 9px;background:var(--fill);color:var(--sub)}
+.tag.must{background:var(--acc);color:var(--onacc)}
+.empty{text-align:center;color:var(--sub);padding:40px 16px}
+.empty button{margin-top:12px;background:var(--acc);color:var(--onacc);border-radius:99px;padding:0 22px;font-weight:700}
+</style>
+<section id="v-plan" hidden>
+  <div class="wrap">
+    <div class="head"><h1>التخطيط</h1>
+      <div class="seg city" id="p-city"></div>
+      <div class="seg" id="p-pri"></div>
+    </div>
+    <div class="grid" id="p-grid"></div>
+    <div class="empty" id="p-empty" hidden>لا توجد أماكن هنا بعد<br><button data-add>أضيفي أول مكان</button></div>
+  </div>
+</section>
+
+<style>
+.days{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scroll-snap-type:x mandatory}
+.days button{flex:none;scroll-snap-align:start;background:var(--fill);border-radius:12px;min-width:56px;padding:6px 10px;font-size:14px;line-height:1.2}
+.days button b{display:block;font-size:18px}.days button small{display:block;font-size:12px;opacity:.75}
+.days button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.list{display:flex;flex-direction:column;margin-top:8px;background:var(--card);border-radius:16px;border:1px solid var(--sep);overflow:hidden}
+.row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--sep);text-align:start;width:100%}
+.row:first-child{border-top:0}
+.row .t{font-weight:700;font-size:15px;color:var(--sub)}
+.row h3{font-size:16px}.row p{margin:2px 0 0;color:var(--sub);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.maybe h3{color:var(--sub);font-weight:400}
+.row a{color:var(--acc);font-size:14px;font-weight:700;text-decoration:none;padding:10px 4px}
+.sub2{font-size:14px;color:var(--sub);margin:18px 4px 0}
+.dayh{border-radius:16px;padding:14px 16px;margin-top:6px;display:flex;flex-direction:column;gap:4px}
+.dayh.madinah{background:var(--madbg);color:var(--mad)}.dayh.istanbul{background:var(--istbg);color:var(--ist)}.dayh.x{background:var(--fill)}
+.dayh h2{font-size:20px}.dayh small{font-size:13px;opacity:.85}.dayh p{margin:4px 0 0;font-size:14px}
+</style>
+<section id="v-today" hidden>
+  <div class="wrap">
+    <div class="head"><h1>اليوم</h1></div>
+    <div class="days" id="t-days"></div>
+    <div id="t-body"></div>
+  </div>
+</section>
+
+<style>
+.tabs{position:fixed;inset:auto 0 0;z-index:20;background:var(--card);border-top:1px solid var(--sep);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{min-height:60px;font-size:14px;color:var(--sub);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tabs button i{width:22px;height:4px;border-radius:2px;background:transparent}
+.tabs button[aria-current=page]{color:var(--ink);font-weight:700}
+.tabs button[aria-current=page] i{background:var(--acc)}
+.fab{position:fixed;inset-inline-start:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:19;background:var(--acc);color:var(--onacc);border-radius:99px;padding:0 20px;min-height:52px;font-weight:700;font-size:16px}
+</style>
+<button class="fab" id="fab" data-add hidden>+ مكان</button>
+<nav class="tabs" aria-label="الأقسام">
+  <button data-go="home"><i></i>الرئيسية</button>
+  <button data-go="plan"><i></i>التخطيط</button>
+  <button data-go="today"><i></i>اليوم</button>
+</nav>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(10,8,20,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet form{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.sheet .bar{display:flex;justify-content:space-between;align-items:center}
+.sheet .bar h2{font-size:20px}
+.lbl{font-size:13px;color:var(--sub);margin-bottom:6px;display:block}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.photos{display:flex;gap:8px;overflow-x:auto}
+.ph{position:relative;flex:none;width:96px;height:96px;border-radius:12px;overflow:hidden;background:var(--fill)}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph button{position:absolute;top:4px;inset-inline-end:4px;min-height:28px;width:28px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:15px}
+.addph{flex:none;width:96px;height:96px;border-radius:12px;border:1.5px dashed var(--sub);display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:14px;text-align:center;cursor:pointer}
+.links a{display:block;color:var(--acc);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none;padding:4px 0}
+.acts{display:flex;gap:10px}
+.save{flex:1;background:var(--acc);color:var(--onacc);border-radius:14px;font-weight:700}
+.del{color:#d33;padding:0 14px}
+.close{color:var(--sub);padding:0 8px}
+.err{color:#d33;font-size:14px;min-height:1em}
+</style>
+<div class="sheet" id="sheet" hidden>
+  <form id="ed" novalidate>
+    <div class="bar"><h2 id="ed-title">مكان جديد</h2><button type="button" class="close" id="ed-close">إغلاق</button></div>
+    <div><label class="lbl" for="f-name">اسم المكان</label><input id="f-name" placeholder="مقهى على البوسفور" autocomplete="off"></div>
+    <div class="two">
+      <div><label class="lbl" for="f-city">المدينة</label><select id="f-city"><option value="madinah">المدينة المنورة</option><option value="istanbul">إسطنبول</option></select></div>
+      <div><label class="lbl" for="f-pri">الأهمية</label><select id="f-pri"><option value="must">ما نفوّته</option><option value="maybe">إذا تيسّر</option></select></div>
+    </div>
+    <div>
+      <span class="lbl">الصور</span>
+      <div class="photos" id="f-photos"></div>
+      <div class="err" id="ph-msg"></div>
+    </div>
+    <div><label class="lbl" for="f-links">الروابط (رابط في كل سطر)</label><textarea id="f-links" dir="ltr" placeholder="https://maps.app.goo.gl/…" style="min-height:64px"></textarea><div class="links" id="f-linkview"></div></div>
+    <div><label class="lbl" for="f-note">ملاحظات</label><textarea id="f-note" placeholder="نروح وقت الغروب"></textarea></div>
+    <div class="two">
+      <div><label class="lbl" for="f-day">اليوم في الخطة</label><select id="f-day"></select></div>
+      <div><label class="lbl" for="f-time">الوقت</label><input type="time" id="f-time"></div>
+    </div>
+    <div class="err" id="ed-err"></div>
+    <div class="acts"><button type="button" class="del" id="ed-del" hidden>حذف</button><button type="submit" class="save" id="ed-save">حفظ</button></div>
+  </form>
+</div>
+<input type="file" id="f-file" accept="image/*" multiple hidden>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
