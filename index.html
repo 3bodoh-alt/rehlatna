@@ -203,7 +203,7 @@ h1,h2,h3{margin:0;font-weight:700;line-height:1.15}
       <div class="photos" id="f-photos"></div>
       <div class="err" id="ph-msg"></div>
     </div>
-    <div><label class="lbl" for="f-links">الروابط (رابط في كل سطر)</label><textarea id="f-links" dir="ltr" placeholder="https://maps.app.goo.gl/…" style="min-height:64px"></textarea><div class="links" id="f-linkview"></div></div>
+    <div><label class="lbl" for="f-links">الروابط (رابط في كل سطر)</label><textarea id="f-links" dir="ltr" placeholder="https://maps.app.goo.gl/…"></textarea><div class="links" id="f-linkview"></div></div>
     <div><label class="lbl" for="f-note">ملاحظات</label><textarea id="f-note" placeholder="نروح وقت الغروب"></textarea></div>
     <div class="two">
       <div><label class="lbl" for="f-day">اليوم في الخطة</label><select id="f-day"></select></div>
@@ -333,7 +333,7 @@ body{padding-bottom:0!important}
 <style>
 /* الرئيسية تعبّي الشاشة بالضبط بدون تمرير */
 #v-home:not([hidden]){display:flex;flex-direction:column;min-height:calc(100dvh - 76px - env(safe-area-inset-bottom))}
-#v-home>.wrap:last-of-type{flex:1;display:flex;flex-direction:column;width:100%;padding-bottom:12px}
+#v-home>.wrap{width:100%}#v-home>.wrap:last-of-type{flex:1;display:flex;flex-direction:column;padding-bottom:12px}
 #v-home .chapters{flex:1;margin-top:10px}
 .ch{min-height:84px;padding:12px 14px}.ch h2{font-size:20px}
 .hero{padding:calc(env(safe-area-inset-top) + 6px) 0 20px}
@@ -354,7 +354,7 @@ body{padding-bottom:0!important}
 .photos{flex-wrap:wrap;overflow:hidden;gap:6px}
 .ph,.addph{width:64px;height:64px}
 .links{max-height:22px;overflow:hidden}
-.lbl{margin-bottom:4px}
+.lbl{margin-bottom:4px}.sheet .err:empty{display:none}
 .save,.del{min-height:46px}
 </style>
 <script type="module" src="app.js"></script>
