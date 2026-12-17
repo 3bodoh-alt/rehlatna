@@ -235,15 +235,36 @@ section:not([hidden]){animation:fade .22s ease-out}
 .acts2{display:flex;gap:10px}
 .save{flex:1;background:var(--acc);color:#fff;border-radius:12px;font-weight:600;min-height:48px}
 .del{color:var(--red);padding:0 14px;min-height:48px}
-/* قائمة التجهيز */
-.chk{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 12px 0 16px;width:100%;text-align:start;position:relative}
-.chk+.chk::before{content:"";position:absolute;top:0;inset-inline:52px 0;height:.5px;background:var(--sep)}
-.chk .bx{width:24px;height:24px;border-radius:50%;border:2px solid var(--sub);flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700;transition:background .15s}
-.chk.on .bx{background:var(--green);border-color:var(--green)}
-.chk .t{flex:1;font-size:16px}.chk.on .t{color:var(--sub);text-decoration:line-through}
-.chk .due{font-size:12px;color:var(--sub);white-space:nowrap}.chk .due.now{color:var(--red);font-weight:600}
-.chk .x{min-height:36px;width:32px;color:var(--sub);font-size:18px}
-.addrow{display:flex;gap:8px}.addrow button{color:var(--acc);font-weight:600;padding:0 10px}
+/* قائمة التجهيز بأسلوب «التذكيرات» */
+.pp{height:calc(100dvh - env(safe-area-inset-top) - 8px)}
+.ph-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px}
+.ph-head h2{font-size:34px}
+.ring{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--sub);font-weight:500}
+.ring svg{width:40px;height:40px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:4}.ring .bgc{stroke:var(--fill)}.ring .fgc{stroke:var(--green);stroke-linecap:round;transition:stroke-dashoffset .4s ease}
+.plist{flex:1;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;margin:0 -16px;padding:0 16px 20px}
+.psec{font-size:20px;font-weight:700;margin:18px 4px 8px;display:flex;align-items:baseline;gap:8px}
+.psec small{font-size:15px;color:var(--sub);font-weight:500}
+.psec.donebtn{font-size:17px;color:var(--acc);font-weight:600;min-height:44px;margin:14px 4px 0;width:100%;justify-content:flex-start}
+.psec.donebtn i{font-style:normal;display:inline-block;transition:transform .2s}.psec.donebtn.open i{transform:rotate(-90deg)}
+.swipe{position:relative;overflow:hidden;background:var(--red)}
+.swipe+.swipe .row2::before{content:"";position:absolute;top:0;inset-inline:56px 0;height:.5px;background:var(--sep)}
+.swipe .delb{position:absolute;inset-block:0;inset-inline-end:0;width:88px;color:#fff;font-weight:600;font-size:15px;min-height:0}
+.row2{position:relative;display:flex;align-items:flex-start;gap:14px;padding:12px 16px;background:var(--card);transition:transform .25s ease;touch-action:pan-y}
+.row2.sw{transition:none}
+.cbx{flex:none;width:26px;height:26px;min-height:0;border-radius:8px;border:2px solid color-mix(in srgb,var(--sub) 70%,transparent);display:flex;align-items:center;justify-content:center;transition:background .2s,border-color .2s,transform .15s;margin-top:1px}
+.cbx:active{transform:scale(.88)}
+.cbx svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .25s ease .05s}
+.on .cbx{background:var(--green);border-color:var(--green)}.on .cbx svg{stroke-dashoffset:0}
+.row2 .tx{flex:1;min-width:0}
+.row2 .t{font-size:17px;line-height:1.35;transition:color .2s}
+.row2 .w{font-size:13px;color:var(--sub);margin-top:2px}
+.on .t{color:var(--sub)}
+.grp{border-radius:12px;overflow:hidden}
+.addi{display:flex;align-items:center;gap:14px;padding:6px 16px;background:var(--card);border-radius:12px;margin-top:18px}
+.addi .plus{flex:none;width:26px;height:26px;border-radius:8px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1}
+.addi input{background:none;padding:8px 0;min-height:40px}
+.addi input::placeholder{color:var(--acc)}
 /* عرض للسوّاق وعارض الصور */
 .over{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;animation:fade .2s}
 .over.drv{background:#fff;color:#000}
@@ -351,11 +372,11 @@ section:not([hidden]){animation:fade .22s ease-out}
 </div>
 
 <div class="sheet" id="prep" hidden>
-  <div class="pan">
+  <div class="pan pp">
     <span class="grab" aria-hidden="true"></span>
-    <div class="bar"><h2>قائمة التجهيز</h2><button type="button" class="close" data-close>تم</button></div>
-    <div class="group" id="prep-list"></div>
-    <form class="addrow" id="prep-add"><input id="prep-in" placeholder="إضافة بند" aria-label="بند جديد" autocomplete="off"><button>إضافة</button></form>
+    <div class="bar"><span></span><button type="button" class="close" data-close>تم</button></div>
+    <div class="ph-head"><h2>التجهيز</h2><div class="ring" id="prep-ring"></div></div>
+    <div class="plist" id="prep-list"></div>
   </div>
 </div>
 

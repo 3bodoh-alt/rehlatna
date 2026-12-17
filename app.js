@@ -215,14 +215,40 @@ $("m-body").addEventListener("click",async e=>{const b=e.target.closest("[data-p
 const PREP0=[["جوازات السفر صالحة 6 أشهر على الأقل",30],["تأكيد حجز الطيران",21],["تأكيد حجوزات الفنادق",21],["تأمين السفر",14],["شريحة أو eSIM لتركيا",7],["ليرة تركية وبطاقة بدون رسوم تحويل",7],["تنزيل الخرائط بدون نت",3],["ملابس شتوية وطبقات وشال",3],["شنطة الأدوية والشواحن",2],["نسخة من الجوازات والحجوزات في الجوال",1]];
 const prepList=()=>Array.isArray(S.trip.prep)?S.trip.prep:PREP0.map(([t,d],i)=>({id:"p"+i,t,d,done:false}));
 async function savePrep(list){S.trip.prep=list;render();renderPrep();try{await setDoc(doc(db,"trips",TRIP),{prep:list},{merge:true})}catch(e){toast("تعذّر الحفظ")}}
-function renderPrep(){const dl=daysLeft(S.trip.date),L=[...prepList()].sort((a,b)=>a.done-b.done||(b.d||0)-(a.d||0));
-  $("prep-list").innerHTML=L.map(x=>{const now=!x.done&&dl!==null&&x.d!=null&&dl<=x.d;
-    return `<div class="chk${x.done?" on":""}" ><button class="bx" data-tg="${esc(x.id)}" aria-label="${esc(x.t)}">${x.done?"✓":""}</button><span class="t" data-tg="${esc(x.id)}">${esc(x.t)}</span>${x.d!=null?`<span class="due${now?" now":""}">${now?"الحين":"قبل "+num(x.d)+" يوم"}</span>`:""}<button class="x" data-rmp="${esc(x.id)}" aria-label="حذف">×</button></div>`}).join("");
-  $("s-prep").textContent=`${num(prepList().filter(x=>x.done).length)}/${num(prepList().length)}`}
-$("prep-list").addEventListener("click",e=>{const t=e.target.closest("[data-tg]"),r=e.target.closest("[data-rmp]");
-  if(t){savePrep(prepList().map(x=>x.id===t.dataset.tg?{...x,done:!x.done}:x));navigator.vibrate?.(6)}
-  else if(r){const old=prepList();savePrep(old.filter(x=>x.id!==r.dataset.rmp));snack("انحذف البند",()=>savePrep(old))}});
-$("prep-add").addEventListener("submit",e=>{e.preventDefault();const t=$("prep-in").value.trim();if(!t)return;$("prep-in").value="";savePrep([...prepList(),{id:"u"+Date.now(),t,d:null,done:false}])});
+let prepOpenDone=false;
+const CHK=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+function prepWhen(x){return x.d==null?"":x.d===1?"قبل السفر بيوم":x.d===2?"قبل السفر بيومين":`قبل السفر بـ ${num(x.d)} يوم`}
+function renderPrep(){
+  const dl=daysLeft(S.trip.date),L=prepList(),done=L.filter(x=>x.done),todo=L.filter(x=>!x.done).sort((a,b)=>(b.d??-1)-(a.d??-1));
+  const due=x=>dl!==null&&x.d!=null&&dl<=x.d,soon=x=>!due(x)&&dl!==null&&x.d!=null&&dl-x.d<=7;
+  const secs=[["الحين",todo.filter(due)],["هالأسبوع",todo.filter(soon)],["لاحقاً",todo.filter(x=>!due(x)&&!soon(x))]];
+  const C=2*Math.PI*16,f=L.length?done.length/L.length:0;
+  $("prep-ring").innerHTML=`${num(done.length)} من ${num(L.length)}<svg viewBox="0 0 40 40"><circle class="bgc" cx="20" cy="20" r="16"/><circle class="fgc" cx="20" cy="20" r="16" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}"/></svg>`;
+  const row=x=>`<div class="swipe"><button class="delb" data-rmp="${esc(x.id)}">حذف</button><div class="row2${x.done?" on":""}" data-sid="${esc(x.id)}"><button class="cbx" data-tg="${esc(x.id)}" aria-label="${esc(x.t)}" aria-pressed="${x.done}">${CHK}</button><div class="tx"><div class="t">${esc(x.t)}</div>${x.d!=null?`<div class="w">${prepWhen(x)}</div>`:""}</div></div></div>`;
+  $("prep-list").innerHTML=secs.filter(([,a])=>a.length).map(([h,a])=>`<div class="psec">${h}<small>${num(a.length)}</small></div><div class="grp">${a.map(row).join("")}</div>`).join("")
+    +`<form class="addi" id="prep-add"><span class="plus">+</span><input id="prep-in" placeholder="بند جديد" aria-label="بند جديد" autocomplete="off" enterkeyhint="done"></form>`
+    +(done.length?`<button class="psec donebtn${prepOpenDone?" open":""}" id="prep-dt">تم <small>${num(done.length)}</small> <i>‹</i></button>${prepOpenDone?`<div class="grp">${done.map(row).join("")}</div>`:""}`:"");
+  if(!todo.length&&done.length)$("prep-list").insertAdjacentHTML("afterbegin",`<div class="empty" style="padding:20px 0 0"><strong>جاهزين 🎉</strong>خلّصتوا كل التجهيز</div>`);
+  $("s-prep").textContent=`${num(done.length)}/${num(L.length)}`}
+$("prep-list").addEventListener("click",e=>{
+  const t=e.target.closest("[data-tg]"),r=e.target.closest("[data-rmp]");
+  if(e.target.closest("#prep-dt")){prepOpenDone=!prepOpenDone;renderPrep();return}
+  if(t){const id=t.dataset.tg,row=t.closest(".row2");row.classList.toggle("on");navigator.vibrate?.(6);
+    setTimeout(()=>savePrep(prepList().map(x=>x.id===id?{...x,done:!x.done}:x)),380);return}
+  if(r){const old=prepList();savePrep(old.filter(x=>x.id!==r.dataset.rmp));snack("انحذف البند",()=>savePrep(old))}});
+$("prep-list").addEventListener("submit",e=>{e.preventDefault();const i=$("prep-in"),t=i.value.trim();if(!t)return;
+  savePrep([...prepList(),{id:"u"+Date.now(),t,d:null,done:false}]);setTimeout(()=>$("prep-in")?.focus(),50)});
+// السحب لكشف زر الحذف (في الواجهة العربية الزر على اليسار)
+let sw=null;
+$("prep-list").addEventListener("pointerdown",e=>{const r=e.target.closest(".row2");if(!r||e.target.closest(".cbx"))return;
+  document.querySelectorAll(".row2.open").forEach(o=>{if(o!==r){o.classList.remove("open");o.style.transform=""}});
+  sw={r,x0:e.clientX,y0:e.clientY,base:r.classList.contains("open")?88:0,dx:0,lock:null,id:e.pointerId}});
+$("prep-list").addEventListener("pointermove",e=>{if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x0,dy=e.clientY-sw.y0;
+  if(sw.lock===null&&(Math.abs(dx)>8||Math.abs(dy)>8)){sw.lock=Math.abs(dx)>Math.abs(dy);if(sw.lock){sw.r.classList.add("sw");sw.r.setPointerCapture(e.pointerId)}}
+  if(!sw.lock)return;sw.dx=Math.max(0,Math.min(120,sw.base+dx));sw.r.style.transform=`translateX(${sw.dx}px)`});
+const swEnd=e=>{if(!sw||e.pointerId!==sw.id)return;const s=sw;sw=null;if(!s.lock)return;s.r.classList.remove("sw");
+  const open=s.dx>44;s.r.classList.toggle("open",open);s.r.style.transform=open?"translateX(88px)":""};
+$("prep-list").addEventListener("pointerup",swEnd);$("prep-list").addEventListener("pointercancel",swEnd);
 
 /* ===== التنقل ===== */
 function render(){
