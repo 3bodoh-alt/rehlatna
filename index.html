@@ -207,7 +207,7 @@ section:not([hidden]){animation:fade .22s ease-out}
 /* ===== الأوراق المنبثقة ===== */
 .sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,0);display:flex;align-items:flex-end;justify-content:center;transition:background .28s;overscroll-behavior:none;touch-action:none}
 .sheet.show{background:rgba(0,0,0,.4)}
-.sheet .pan{background:var(--bg);width:100%;max-width:640px;max-height:calc(100dvh - env(safe-area-inset-top) - 8px);overflow:hidden;border-radius:12px 12px 0 0;padding:8px 16px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.9,.25,1);touch-action:manipulation}
+.sheet .pan{background:var(--bg);width:100%;overflow-x:hidden;max-width:640px;max-height:calc(100dvh - env(safe-area-inset-top) - 8px);overflow:hidden;border-radius:12px 12px 0 0;padding:8px 16px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.9,.25,1);touch-action:manipulation}
 .sheet.show .pan{transform:none}
 .sheet .pan>*{max-width:100%}
 .grab{display:block;width:36px;height:5px;border-radius:3px;background:var(--sep);margin:0 auto 2px;flex:none}
@@ -242,10 +242,10 @@ section:not([hidden]){animation:fade .22s ease-out}
 .ring{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--sub);font-weight:500}
 .ring svg{width:40px;height:40px;transform:rotate(-90deg)}
 .ring circle{fill:none;stroke-width:4}.ring .bgc{stroke:var(--fill)}.ring .fgc{stroke:var(--green);stroke-linecap:round;transition:stroke-dashoffset .4s ease}
-.plist{flex:1;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;margin:0 -16px;padding:0 16px 20px}
+.plist{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;margin:0 -16px;padding:0 16px 20px}
 .psec{font-size:20px;font-weight:700;margin:18px 4px 8px;display:flex;align-items:baseline;gap:8px}
 .psec small{font-size:15px;color:var(--sub);font-weight:500}
-.psec.donebtn{font-size:17px;color:var(--acc);font-weight:600;min-height:44px;margin:14px 4px 0;width:100%;justify-content:flex-start}
+.psec.donebtn{font-size:17px;color:var(--acc);font-weight:600;min-height:44px;margin:14px 4px 0;width:calc(100% - 8px);justify-content:flex-start}
 .psec.donebtn i{font-style:normal;display:inline-block;transition:transform .2s}.psec.donebtn.open i{transform:rotate(-90deg)}
 .swipe{position:relative;overflow:hidden;background:var(--red)}
 .swipe+.swipe .row2::before{content:"";position:absolute;top:0;inset-inline:56px 0;height:.5px;background:var(--sep)}
