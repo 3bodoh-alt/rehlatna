@@ -59,17 +59,20 @@ h1,h2,h3{margin:0;font-weight:700;line-height:1.15}
 <div id="offline" class="note" hidden></div>
 <div class="navbar" id="navbar" aria-hidden="true"><span id="nav-t"></span></div>
 
+<main id="scroller">
 <section id="v-home">
   <div class="hero"><div class="wrap">
-    <div class="top"><span>رحلاتنا</span><span id="h-today"></span></div>
-    <div class="who" id="who"></div>
-    <div class="count"><b id="h-days">—</b><span id="h-label">حدد تاريخ السفر</span></div>
+    <div class="top"><h1>رحلاتنا</h1><button class="gear" data-go="settings" aria-label="الإعدادات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div>
+    <div class="h-date" id="h-today"></div>
     <div class="route"><span>الدمام</span><i></i><span>المدينة المنورة</span><i></i><span>إسطنبول</span><i></i><span>الدمام</span></div>
-    <label class="datebox">تاريخ السفر <input type="date" id="f-date"></label>
   </div></div>
+  <div class="wrap">
+    <div class="cd"><b id="h-days">—</b><div><strong id="h-label">حدد تاريخ السفر</strong><small id="h-range"></small></div></div>
+    <div class="cal" id="cal"></div>
+  </div>
 
   <style>
-  .chapters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:-18px}
+  .chapters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
   .ch{border-radius:18px;padding:16px;text-align:start;display:flex;flex-direction:column;gap:4px;min-height:132px}
   .ch small{font-size:13px;opacity:.8}.ch h2{font-size:22px}.ch p{margin:auto 0 0;font-size:14px}
   .ch.mad{background:var(--madbg);color:var(--mad)}.ch.ist{background:var(--istbg);color:var(--ist)}
@@ -143,6 +146,19 @@ h1,h2,h3{margin:0;font-weight:700;line-height:1.15}
     <div id="t-body"></div>
   </div>
 </section>
+
+<section id="v-settings" hidden>
+  <div class="wrap">
+    <div class="head"><button class="back" data-go="home">‹ الرئيسية</button><h1>الإعدادات</h1></div>
+    <p class="gh">الحساب</p>
+    <div class="group"><div class="cell"><span>الإيميل</span><span class="v" id="s-email" dir="ltr"></span></div><button class="cell red" id="s-out">تسجيل الخروج</button></div>
+    <p class="gh">الرحلة</p>
+    <div class="group"><label class="cell"><span>تاريخ السفر</span><input type="date" id="f-date"></label></div>
+    <p class="gh">المظهر</p>
+    <div class="seg" id="s-theme"><button data-t="auto">تلقائي</button><button data-t="light">فاتح</button><button data-t="dark">داكن</button></div>
+  </div>
+</section>
+</main>
 
 <style>
 .tabs{position:fixed;inset:auto 0 0;z-index:20;background:var(--card);border-top:1px solid var(--sep);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom)}
@@ -278,6 +294,45 @@ input,select,textarea{background:var(--card);border-radius:10px;font-size:17px;p
 .gate h1{font-size:34px}.gate p{font-size:17px}
 .gate button{border-radius:12px;min-height:50px;font-weight:600}
 :focus-visible{outline-color:var(--acc)}
+</style>
+<style>
+/* هيكل ثابت: المحتوى بس يتمرر، والشريط السفلي ما يتحرك */
+html,body{height:100%;overflow:hidden}
+body{padding-bottom:0!important}
+#scroller{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+/* الرئيسية الجديدة */
+.hero{padding:calc(env(safe-area-inset-top) + 12px) 0 22px}
+.hero .top{display:flex;align-items:center;justify-content:space-between;opacity:1}
+.hero h1{font-size:34px;color:#fff}
+.gear{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.16);color:#fff}
+.gear svg{width:24px;height:24px;fill:currentColor}
+.h-date{font-size:15px;opacity:.8;margin:2px 0 14px}
+.route{justify-content:flex-start;font-size:15px}
+.cd{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:14px;padding:14px 16px;margin-top:-12px;position:relative;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.cd b{font-size:44px;line-height:1;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums;min-width:56px;text-align:center}
+.cd strong{display:block;font-size:17px;font-weight:600}.cd small{display:block;font-size:15px;color:var(--sub)}
+.cal{background:var(--card);border-radius:14px;padding:12px 10px 10px;margin-top:12px}
+.cal .mh{display:flex;justify-content:space-between;align-items:baseline;padding:0 6px 8px;font-size:17px;font-weight:600}
+.cal .mh small{font-size:13px;color:var(--sub);font-weight:400;display:flex;gap:10px}
+.cal .mh small i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:4px;vertical-align:middle}
+.cal .wd,.cal .gd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.cal .wd span{font-size:12px;color:var(--sub);padding-bottom:4px}
+.cal .gd>*{min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;font-variant-numeric:tabular-nums;position:relative;border-radius:0}
+.cal .gd .o{color:var(--sub)}
+.cal .gd .m1{font-size:10px;color:var(--sub);line-height:1}
+.cal .gd .trip{font-weight:600}
+.cal .gd .trip.madinah{background:var(--madbg);color:var(--mad)}.cal .gd .trip.istanbul{background:var(--istbg);color:var(--ist)}
+.cal .gd .trip.s{border-start-start-radius:12px;border-end-start-radius:12px}.cal .gd .trip.e{border-start-end-radius:12px;border-end-end-radius:12px}
+.cal .gd .now span{width:32px;height:32px;border-radius:50%;background:light-dark(#ff3b30,#ff453a);color:#fff;display:flex;align-items:center;justify-content:center}
+/* الإعدادات */
+.back{color:var(--acc);font-size:17px;min-height:44px;padding:0}
+.gh{font-size:13px;color:var(--sub);margin:22px 16px 6px}
+.group{background:var(--card);border-radius:12px;overflow:hidden}
+.cell{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 16px;width:100%;font-size:17px;position:relative;text-align:start}
+.cell+.cell::before{content:"";position:absolute;top:0;inset-inline:16px 0;height:.5px;background:var(--sep)}
+.cell .v{color:var(--sub);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell.red{color:light-dark(#ff3b30,#ff453a);justify-content:center}
+.cell input[type=date]{width:auto;background:var(--fill);padding:6px 10px;min-height:0;font-size:17px}
 </style>
 <script type="module" src="app.js"></script>
 </body>

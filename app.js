@@ -27,6 +27,8 @@ function renderHome(){
   else if(dl===1){$("h-days").textContent="بكرة";$("h-label").textContent="جهّزوا الشنط"}
   else if(dl===0){$("h-days").textContent="اليوم";$("h-label").textContent="رحلة سعيدة"}
   else{$("h-days").textContent="✓";$("h-label").textContent="الرحلة بدأت أو انتهت"}
+  $("h-range").textContent=S.trip.date?`${dayDate(1,{day:"numeric"})}–${dayDate(tripDays().length,{day:"numeric",month:"long"})}`:"";
+  renderCal();
   for(const c of CITIES){const ps=S.places.filter(p=>p.city===c.id);const m=ps.filter(p=>p.pri==="must").length;
     $("c-"+c.id).textContent=ps.length?`${ps.length.toLocaleString("en-US")} أماكن · ${m.toLocaleString("en-US")} ما نفوّته`:"لا أماكن بعد"}
 }
@@ -74,14 +76,14 @@ function renderToday(){
 }
 
 function render(){
-  for(const v of["home","plan","today"])$("v-"+v).hidden=S.view!==v;
+  for(const v of["home","plan","today","settings"])$("v-"+v).hidden=S.view!==v;
   document.querySelectorAll(".tabs button").forEach(b=>{if(b.dataset.go===S.view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   $("fab").hidden=S.view!=="plan"||!S.canWrite;
-  if(S.view==="home")renderHome();else if(S.view==="plan")renderPlan();else renderToday();
+  if(S.view==="home")renderHome();else if(S.view==="plan")renderPlan();else if(S.view==="today")renderToday();else renderSettings();
 }
 
-function go(v){S.view=v;if(location.hash!=="#"+v)history.replaceState(null,"","#"+v);window.scrollTo(0,0);render()}
-const fromHash=()=>{const h=location.hash.slice(1);return["home","plan","today"].includes(h)?h:"home"};
+function go(v){S.view=v;if(location.hash!=="#"+v)history.replaceState(null,"","#"+v);$("scroller").scrollTo(0,0);render()}
+const fromHash=()=>{const h=location.hash.slice(1);return["home","plan","today","settings"].includes(h)?h:"home"};
 addEventListener("hashchange",()=>{S.view=fromHash();render()});
 
 document.addEventListener("click",e=>{
@@ -189,7 +191,7 @@ onAuthStateChanged(auth,async u=>{
   unsubs.forEach(f=>f());unsubs=[];
   if(!u){S.canWrite=false;gate("رحلاتنا الخاصة",true);return}
   gate("جاري التحميل…",false);
-  $("who").innerHTML="";$("who").append(u.email||"");const so=document.createElement("button");so.textContent="خروج";so.onclick=()=>signOut(auth);$("who").append(so);
+  $("s-email").textContent=u.email||"";
   try{await checkAccess()}catch(e){return denied()}
   S.canWrite=true;
   unsubs.push(onSnapshot(doc(db,"trips",TRIP),s=>{S.trip=s.exists()?{...s.data()}:{};gate("");render()},e=>e.code==="permission-denied"&&denied()));
@@ -206,3 +208,23 @@ const navT=$("nav-t"),navB=$("navbar"),titleIO=new IntersectionObserver(es=>{for
 document.querySelectorAll(".head h1").forEach(h=>titleIO.observe(h));
 const syncNav=()=>{const h=document.querySelector(`#v-${S.view} .head h1`);navT.textContent=h?h.textContent:"";if(!h)navB.classList.remove("on")};
 addEventListener("hashchange",syncNav);document.addEventListener("click",()=>setTimeout(syncNav),true);syncNav();
+
+// تقويم: من الأسبوع اللي قبل الرحلة إلى الأسبوع اللي بعدها، يبدأ من الأحد
+function renderCal(){const el=$("cal");if(!S.trip.date){el.hidden=true;return}el.hidden=false;
+  const [y,m,d]=S.trip.date.split("-").map(Number),D=tripDays(),start=new Date(y,m-1,d),end=new Date(y,m-1,d+D.length-1);
+  const a=new Date(y,m-1,d-7);a.setDate(a.getDate()-a.getDay());const b=new Date(end);b.setDate(b.getDate()+7+(6-((b.getDay()+7)%7)));
+  const today=localDate(new Date()),fmt=o=>start.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",o);
+  const wd=["أحد","إثنين","ثلاثاء","أربعاء","خميس","جمعة","سبت"].map(w=>`<span>${w}</span>`).join("");
+  let g="";for(const t=new Date(a);t<=b;t.setDate(t.getDate()+1)){const i=Math.round((t-start)/864e5)+1,inT=i>=1&&i<=D.length,city=inT?(D[i-1].city||""):"";
+    const cls=[inT?"trip "+city:"",inT&&(i===1||t.getDay()===0||D[i-2]?.city!==city)?"s":"",inT&&(i===D.length||t.getDay()===6||D[i]?.city!==city)?"e":"",localDate(t)===today?"now":"",t.getMonth()!==start.getMonth()&&!inT?"o":""].filter(Boolean).join(" ");
+    const lab=t.getDate()===1?`<small class="m1">${t.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",{month:"short"})}</small>`:"";
+    g+=inT?`<button class="${cls}" data-day="${i}" aria-label="يوم ${i}">${lab}<span>${t.getDate()}</span></button>`:`<div class="${cls}">${lab}<span>${t.getDate()}</span></div>`}
+  el.innerHTML=`<div class="mh">${fmt({month:"long",year:"numeric"})}<small><span><i style="background:var(--mad)"></i>المدينة</span><span><i style="background:var(--ist)"></i>إسطنبول</span></small></div><div class="wd">${wd}</div><div class="gd">${g}</div>`}
+$("cal").addEventListener("click",e=>{const b=e.target.closest("[data-day]");if(!b)return;S.day=+b.dataset.day;go("today")});
+// الإعدادات
+function renderSettings(){const t=localStorage.getItem("theme")||"auto";$("s-theme").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t));
+  if(document.activeElement!==$("f-date"))$("f-date").value=S.trip.date||""}
+function applyTheme(){const t=localStorage.getItem("theme")||"auto";if(t==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t}
+applyTheme();
+$("s-theme").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;localStorage.setItem("theme",b.dataset.t);applyTheme();renderSettings()});
+$("s-out").addEventListener("click",()=>signOut(auth));
