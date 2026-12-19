@@ -102,7 +102,8 @@ section:not([hidden]){animation:fade .22s ease-out}
 .hero h1{font-size:28px}
 .gear{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.16);color:#fff}
 .gear svg{width:24px;height:24px}
-.route{display:flex;align-items:center;gap:6px;font-size:13px;opacity:.9;flex-wrap:wrap;margin-top:4px}
+.route{display:flex;align-items:center;gap:6px;font-size:13px;opacity:.9;flex-wrap:nowrap;overflow:hidden;margin-top:4px;min-width:0}
+.route span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}.route i{flex:none}
 .route i{width:12px;height:1px;background:rgba(255,255,255,.55)}
 .route .here{font-weight:700;opacity:1}
 .cd{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:14px;padding:10px 16px;margin-top:-12px;position:relative;box-shadow:0 1px 3px rgba(0,0,0,.06);width:100%;text-align:start}
@@ -130,13 +131,15 @@ section:not([hidden]){animation:fade .22s ease-out}
 .cal .gd .o{color:var(--sub)}
 .cal .gd .m1,.cal .gd .wx{font-size:10px;color:var(--sub);line-height:1.1}
 .cal .gd .trip{font-weight:600}.cal .gd .trip .wx{color:inherit;opacity:.8;font-weight:500}
-.cal .gd .trip.madinah{background:var(--madbg);color:var(--mad)}.cal .gd .trip.istanbul{background:var(--istbg);color:var(--ist)}
+.cal .gd .trip{background:var(--cb,var(--fill));color:var(--c,inherit)}
 .cal .gd .trip.s{border-start-start-radius:12px;border-end-start-radius:12px}.cal .gd .trip.e{border-start-end-radius:12px;border-end-end-radius:12px}
 .cal .gd .now>span{width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center}
 .chapters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;flex:1;margin-top:10px}
 .ch{border-radius:16px;padding:12px 14px;text-align:start;display:flex;flex-direction:column;gap:2px;min-height:84px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .ch small{font-size:13px;font-weight:500;opacity:.8}.ch h2{font-size:20px}.ch p{margin:auto 0 0;font-size:15px}
-.ch.mad{background:var(--madbg);color:var(--mad)}.ch.ist{background:var(--istbg);color:var(--ist)}
+.ch{background:var(--cb,var(--card));color:var(--c,inherit)}
+.chapters.many{grid-auto-rows:1fr}.chapters .ch:last-child:nth-child(odd){grid-column:1/-1}
+#h-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chapters.many{gap:10px}.chapters.many .ch{min-height:56px;padding:8px 12px}.chapters.many .ch h2{font-size:17px}.chapters.many .ch small{font-size:12px}.chapters.many .ch p{font-size:13px}
 
 /* ===== العناوين الكبيرة ===== */
 .head{padding:calc(env(safe-area-inset-top) + 12px) 0 8px}
@@ -150,8 +153,7 @@ section:not([hidden]){animation:fade .22s ease-out}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:10px}
 .card{background:var(--card);border-radius:14px;overflow:hidden;text-align:start;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(0,0,0,.05)}
 .cover{aspect-ratio:4/3;width:100%;object-fit:cover;display:flex;align-items:center;justify-content:center;background:var(--fill)}
-.cover.madinah{background:linear-gradient(135deg,var(--madbg),color-mix(in srgb,var(--mad) 22%,var(--madbg)));color:var(--mad)}
-.cover.istanbul{background:linear-gradient(135deg,var(--istbg),color-mix(in srgb,var(--ist) 22%,var(--istbg)));color:var(--ist)}
+.cover.ct{background:linear-gradient(135deg,var(--cb),color-mix(in srgb,var(--c) 22%,var(--cb)));color:var(--c)}
 .cover svg{width:40px;height:40px;opacity:.85}
 .card .b{padding:10px 12px 14px;display:flex;flex-direction:column;gap:6px}
 .card h3{font-size:17px;font-weight:600;line-height:1.3}
@@ -173,7 +175,9 @@ section:not([hidden]){animation:fade .22s ease-out}
 .days button[aria-pressed=true]{background:var(--acc);color:#fff}
 .days button.drop{transform:scale(1.08);background:var(--green);color:#fff}
 .dayh{border-radius:14px;padding:14px 16px;margin-top:6px;display:flex;flex-direction:column;gap:2px}
-.dayh.madinah{background:var(--madbg);color:var(--mad)}.dayh.istanbul{background:var(--istbg);color:var(--ist)}.dayh.x{background:var(--fill)}
+.dayh{position:relative}.dayh.ct{background:var(--cb);color:var(--c)}.dayh.x{background:var(--fill)}
+.dedit{min-height:0;line-height:1.3;position:absolute;top:12px;inset-inline-end:12px;font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:color-mix(in srgb,currentColor 14%,transparent);color:inherit}
+.dayh small{padding-inline-end:58px}
 .dayh h2{font-size:20px}.dayh small{font-size:13px;opacity:.85;display:flex;justify-content:space-between;gap:8px}.dayh p{margin:4px 0 0;font-size:15px}
 .tl{position:relative;margin-top:14px;display:flex;flex-direction:column;gap:10px}
 .tl::before{content:"";position:absolute;top:14px;bottom:14px;inset-inline-start:64px;width:2px;background:var(--sep);border-radius:1px}
@@ -283,6 +287,33 @@ section:not([hidden]){animation:fade .22s ease-out}
 .over.pic{background:#000;color:#fff}
 .over.pic img{max-width:100%;max-height:80dvh;border-radius:8px}
 .over .close2{position:absolute;top:calc(env(safe-area-inset-top) + 8px);inset-inline-end:16px;color:inherit;font-size:17px;font-weight:600}
+/* ===== ورقة الرحلة ===== */
+#tripsheet{z-index:42}
+.tsh{height:calc(100dvh - env(safe-area-inset-top) - 8px)}
+.tbody{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;margin:0 -16px;padding:0 16px 12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.tbody>*{max-width:100%;min-width:0}
+.tbody .gh{margin:8px 4px 0}
+.fl{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:10px;padding-inline-start:14px;min-width:0}
+.fl>span{font-size:15px;color:var(--sub);white-space:nowrap;flex:none}
+.fl input{background:transparent;padding-inline-start:4px;min-width:0;flex:1}
+.fl input[type=date]{text-align:start}
+.stl{display:flex;flex-direction:column;gap:8px}
+.stp{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:12px;padding:4px 6px;min-width:0;transition:transform .2s}
+.stp.dragging{z-index:5;transition:none;box-shadow:0 10px 28px rgba(0,0,0,.18)}
+.hd2{width:28px;min-height:40px;display:flex;align-items:center;justify-content:center;color:var(--sub);touch-action:none;cursor:grab;flex:none}
+.hd2 svg{width:18px;height:18px;fill:currentColor}
+.sw2{width:10px;height:10px;border-radius:50%;flex:none}
+.stn{flex:1;min-width:0;background:transparent;padding:8px 6px;min-height:40px}
+.stepper{display:flex;align-items:center;background:var(--fill);border-radius:9px;flex:none}
+.stepper button{width:32px;height:32px;font-size:19px;font-weight:500;color:var(--acc)}
+.stepper b{font-size:13px;font-weight:600;min-width:46px;text-align:center;white-space:nowrap}
+.xs{width:30px;height:32px;font-size:20px;color:var(--sub);flex:none}.xs:disabled{opacity:.3}
+.addst{color:var(--acc);font-size:17px;min-height:44px;background:var(--card);border-radius:12px;font-weight:500}
+.trp{min-height:58px}.trp>span:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.trp b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.trp small{font-size:13px;color:var(--sub)}
+.trp .ok{color:var(--acc);font-weight:700}
+.newt{color:var(--acc);font-size:17px;min-height:48px;background:var(--card);border-radius:12px;font-weight:600}
+.sheet textarea#dy-n{min-height:90px}
 </style>
 </head>
 <body>
@@ -292,18 +323,15 @@ section:not([hidden]){animation:fade .22s ease-out}
 <main id="scroller">
 <section id="v-home">
   <div class="hero"><div class="wrap">
-    <div class="top"><h1>رحلاتنا</h1><button class="gear" data-go="settings" aria-label="الإعدادات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div>
-    <div class="route" id="route"><span data-c="dmm">الدمام</span><i></i><span data-c="madinah">المدينة المنورة</span><i></i><span data-c="istanbul">إسطنبول</span><i></i><span data-c="dmm2">الدمام</span></div>
+    <div class="top"><h1 id="h-name">رحلاتنا</h1><button class="gear" data-go="settings" aria-label="الإعدادات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div>
+    <div class="route" id="route"></div>
   </div></div>
   <div class="wrap">
     <div id="h-card"></div>
     <div class="cal" id="cal"></div>
   </div>
   <div class="wrap">
-    <div class="chapters">
-      <button class="ch mad press" data-go="plan" data-city="madinah"><small>الفصل الأول</small><h2>المدينة المنورة</h2><p id="c-madinah"><span class="sk">——————</span></p></button>
-      <button class="ch ist press" data-go="plan" data-city="istanbul"><small>الفصل الثاني</small><h2>إسطنبول</h2><p id="c-istanbul"><span class="sk">——————</span></p></button>
-    </div>
+    <div class="chapters" id="chapters"></div>
   </div>
 </section>
 
@@ -331,7 +359,8 @@ section:not([hidden]){animation:fade .22s ease-out}
     <div class="head"><button class="back" data-go="home">‹ الرئيسية</button><h1>الإعدادات</h1></div>
     <p class="gh">الرحلة</p>
     <div class="group">
-      <label class="cell"><span>تاريخ السفر</span><input type="date" id="f-date"></label>
+      <button class="cell" data-open="tripsheet"><span>تعديل الرحلة</span><span class="v" id="s-trip"></span></button>
+      <button class="cell" data-open="tripsl"><span>رحلاتنا</span><span class="v">‹</span></button>
       <button class="cell" data-open="prep"><span>قائمة التجهيز</span><span class="v" id="s-prep"></span></button>
       <button class="cell" data-go="memories"><span>ذكرياتنا</span><span class="v">‹</span></button>
     </div>
@@ -364,7 +393,7 @@ section:not([hidden]){animation:fade .22s ease-out}
     <input id="f-name" placeholder="اسم المكان، أو الصقي رابط خرائط" aria-label="اسم المكان" autocomplete="off">
     <div class="types" id="f-type" role="group" aria-label="النوع"></div>
     <div class="two">
-      <select id="f-city" aria-label="المدينة"><option value="madinah">المدينة المنورة</option><option value="istanbul">إسطنبول</option></select>
+      <select id="f-city" aria-label="المدينة"></select>
       <select id="f-pri" aria-label="الأهمية"><option value="must">ما نفوّته</option><option value="maybe">إذا تيسّر</option></select>
     </div>
     <div class="photos" id="f-photos"></div>
@@ -388,6 +417,44 @@ section:not([hidden]){animation:fade .22s ease-out}
     <div class="ph-head"><h2>التجهيز</h2><div class="ring" id="prep-ring"></div></div>
     <div class="plist" id="prep-list"></div>
   </div>
+</div>
+
+<div class="sheet" id="tripsheet" hidden>
+  <form class="pan tsh" id="tf" novalidate>
+    <span class="grab" aria-hidden="true"></span>
+    <div class="bar"><h2 id="tf-title">تعديل الرحلة</h2><button type="button" class="close" data-close>إلغاء</button></div>
+    <div class="tbody">
+      <label class="fl"><span>الاسم</span><input id="tf-name" placeholder="مثلًا: المدينة وإسطنبول" autocomplete="off"></label>
+      <label class="fl"><span>تاريخ السفر</span><input type="date" id="tf-date"></label>
+      <label class="fl"><span>من</span><input id="tf-from" placeholder="مدينة الانطلاق والعودة" autocomplete="off"></label>
+      <p class="gh">المحطات بالترتيب</p>
+      <div class="stl" id="tf-stops"></div>
+      <button type="button" class="addst press" id="tf-add">+ إضافة محطة</button>
+      <div class="hint" id="tf-sum"></div>
+    </div>
+    <div class="hint err" id="tf-err"></div>
+    <div class="acts2"><button type="submit" class="save press" id="tf-save">حفظ</button></div>
+  </form>
+</div>
+
+<div class="sheet" id="tripsl" hidden>
+  <div class="pan">
+    <span class="grab" aria-hidden="true"></span>
+    <div class="bar"><h2>رحلاتنا</h2><button type="button" class="close" data-close>تم</button></div>
+    <div class="group" id="tl-list"></div>
+    <button type="button" class="newt press" id="tl-new">+ رحلة جديدة</button>
+  </div>
+</div>
+
+<div class="sheet" id="daysheet" hidden>
+  <form class="pan" id="dy" novalidate>
+    <span class="grab" aria-hidden="true"></span>
+    <div class="bar"><h2 id="dy-title">اليوم</h2><button type="button" class="close" data-close>إلغاء</button></div>
+    <input id="dy-t" placeholder="عنوان اليوم" aria-label="عنوان اليوم" autocomplete="off">
+    <input id="dy-m" placeholder="التنقل (مثلًا: طيران للمدينة 10 ص)" aria-label="التنقل" autocomplete="off">
+    <textarea id="dy-n" placeholder="ملاحظة" aria-label="ملاحظة"></textarea>
+    <div class="acts2"><button type="submit" class="save press">حفظ</button></div>
+  </form>
 </div>
 
 <input type="file" id="f-file" accept="image/*" multiple hidden>

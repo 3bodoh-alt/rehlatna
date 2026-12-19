@@ -4,19 +4,36 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
 import {firebaseConfig} from "./firebase-config.js";
 
 // رحلة واحدة مشتركة بين عبدالله وزوجته: trips/main (+ places، photos). الصلاحية في قواعد Firestore بالإيميل
-const TRIP="main";
+let TRIP=localStorage.getItem("trip")||"main";
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
-const CITIES=[{id:"madinah",name:"المدينة المنورة",en:"Medina",lat:24.4672,lon:39.6111},{id:"istanbul",name:"إسطنبول",en:"Istanbul",lat:41.0082,lon:28.9784}];
+// ألوان المحطات: لون النص والخلفية للفاتح والداكن، وتدرّج الجزء العلوي وقت الرحلة
+const PAL=[
+ {c:"light-dark(#0b7a63,#5fd4b5)",b:"light-dark(#e3f4ee,#10302a)",nl:"#0a5f4e,#1b977a",nd:"#06372d,#0e5f4d"},
+ {c:"light-dark(#4b3bb5,#b0a6ff)",b:"light-dark(#ecebfb,#221e45)",nl:"#173f73,#2c76ad",nd:"#0c2443,#1a4a75"},
+ {c:"light-dark(#b4500f,#ffa463)",b:"light-dark(#fdeee2,#3a2310)",nl:"#8a3d0c,#d0762f",nd:"#3d1d08,#6b3a17"},
+ {c:"light-dark(#0b62a4,#6cb8ff)",b:"light-dark(#e3effa,#0f2538)",nl:"#0d4f86,#2f86c8",nd:"#08243d,#164a72"},
+ {c:"light-dark(#b0306a,#ff8fc0)",b:"light-dark(#fbe6ef,#3a1426)",nl:"#7d1f4b,#c24a84",nd:"#3a0f24,#6a2347"},
+ {c:"light-dark(#7a5a2b,#d9b47a)",b:"light-dark(#f4ecdf,#2e2415)",nl:"#5e4520,#a07a3e",nd:"#2a1f0f,#4d3a1d"}];
+const KNOWN={madinah:{name:"المدينة المنورة",en:"Medina",lat:24.4672,lon:39.6111,c:0},istanbul:{name:"إسطنبول",en:"Istanbul",lat:41.0082,lon:28.9784,c:1}};
+// المحطات: من الرحلة، أو تُستنتج من أيام الرحلة القديمة اللي ما لها محطات
+function stops(){const T=S.trip;if(Array.isArray(T.stops)&&T.stops.length)return T.stops;
+  const D=Array.isArray(T.days)?T.days:[],out=[];D.forEach(d=>{const c=d.city||"";if(!c)return;const l=out[out.length-1];if(l&&l.id===c)l.nights++;else out.push({id:c,nights:1,...(KNOWN[c]||{name:c,c:out.length})})});
+  if(out.length)out[out.length-1].nights=Math.max(1,out[out.length-1].nights-1);return out}
+const stopOf=id=>stops().find(c=>c.id===id);
+const pal=id=>{const c=stopOf(id);return PAL[(c?.c??0)%PAL.length]};
+const cv=id=>id&&stopOf(id)?`--c:${pal(id).c};--cb:${pal(id).b}`:"";
+const tripName=()=>S.trip.name||stops().map(c=>c.name).join(" و")||"رحلتنا";
+const ORD=["الأول","الثاني","الثالث","الرابع","الخامس","السادس","السابع","الثامن"];
 const MAXDAY=10;
 const VIEWS=["home","plan","today","settings","memories"];
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const cname=id=>CITIES.find(c=>c.id===id)?.name||"";
+const cname=id=>stopOf(id)?.name||"";
 const num=n=>Number(n).toLocaleString("en-US");
 const AR="ar-SA-u-ca-gregory-nu-latn";
-const S={view:"home",city:"madinah",pri:"all",day:1,places:[],trip:{},ready:false,canWrite:false,edit:null,photos:[],type:"sight"};
+const S={view:"home",city:"",trips:[],pri:"all",day:1,places:[],trip:{},ready:false,canWrite:false,edit:null,photos:[],type:"sight"};
 
 /* ===== أيقونات وأنواع الأماكن ===== */
 const IC={
@@ -48,12 +65,12 @@ const ptype=p=>p.type||guessType(p.name);
 /* ===== تواريخ ===== */
 function localDate(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function daysLeft(iso){if(!iso)return null;const [y,m,d]=iso.split("-").map(Number);const t=new Date(y,m-1,d);const n=new Date();const today=new Date(n.getFullYear(),n.getMonth(),n.getDate());return Math.round((t-today)/864e5)}
-function tripDays(){return Array.isArray(S.trip.days)&&S.trip.days.length?S.trip.days:Array.from({length:MAXDAY},()=>({}))}
+function tripDays(){if(Array.isArray(S.trip.days)&&S.trip.days.length)return S.trip.days;const st=Array.isArray(S.trip.stops)?S.trip.stops:[];return st.length?buildDays(st):Array.from({length:MAXDAY},()=>({}))}
 function dayObj(n){if(!S.trip.date)return null;const [y,m,d]=S.trip.date.split("-").map(Number);return new Date(y,m-1,d+n-1)}
 function dayDate(n,opt){const t=dayObj(n);return t?t.toLocaleDateString(AR,opt):""}
 // رقم يوم الرحلة لليوم الحالي (0 = قبل الرحلة، أكبر من عدد الأيام = بعدها)
 function tripIndex(){const dl=daysLeft(S.trip.date);return dl===null?null:1-dl}
-function phase(){const i=tripIndex(),D=tripDays();if(i===null||i<1)return "before";if(i>D.length)return "after";return D[i-1].city||"istanbul"}
+function phase(){const i=tripIndex(),D=tripDays();if(i===null||i<1||!S.trip.date)return "before";if(i>D.length)return "after";return "trip"}
 const ord=(a,b)=>(a.order||0)-(b.order||0)||String(a.time||"").localeCompare(String(b.time||""));
 const dayItems=d=>S.places.filter(p=>p.day===d).sort(ord);
 const hhmm=t=>{if(!t)return "";const [h,m]=t.split(":").map(Number);const pm=h>=12;return `${((h+11)%12)+1}:${String(m).padStart(2,"0")}${pm?"م":"ص"}`};
@@ -62,8 +79,8 @@ const hhmm=t=>{if(!t)return "";const [h,m]=t.split(":").map(Number);const pm=h>=
 function mapsUrl(p){
   const l=(p.links||[]).find(u=>/^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google|maps\.apple\.com)/i.test(u));
   if(l)return l;
-  const c=CITIES.find(x=>x.id===p.city);
-  return "https://maps.apple.com/?q="+encodeURIComponent(`${p.tr||p.name} ${c?.en||""}`.trim())}
+  const c=stopOf(p.city);
+  return "https://maps.apple.com/?q="+encodeURIComponent(`${p.tr||p.name} ${c?.en||c?.name||""}`.trim())}
 function showDriver(p){const o=$("over");o.className="over drv";o.hidden=false;
   o.innerHTML=`<button class="close2" type="button">إغلاق</button><small>أرجو أن توصلنا إلى</small><b>${esc(p.tr)}</b><small>${esc(p.name)}</small>`}
 function showPic(src,cap){const o=$("over");o.className="over pic";o.hidden=false;
@@ -75,7 +92,7 @@ const WX={};
 const wxIcon=c=>c===0?"☀️":c<=2?"🌤️":c===3?"☁️":c<=48?"🌫️":c<=67?"🌧️":c<=77?"❄️":c<=82?"🌦️":c<=86?"🌨️":"⛈️";
 async function loadWeather(){
   const dl=daysLeft(S.trip.date);if(dl===null||dl>15||dl<-tripDays().length)return;
-  for(const c of CITIES){const key="wx-"+c.id;let v=null;
+  for(const c of stops()){if(c.lat==null)continue;const key=`wx-${c.lat},${c.lon}`;let v=null;
     try{v=JSON.parse(localStorage.getItem(key)||"null")}catch(e){}
     if(!v||Date.now()-v.at>3*36e5){
       try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=16`);
@@ -88,10 +105,12 @@ const wxFor=(n)=>{const t=dayObj(n),c=tripDays()[n-1]?.city;return t&&c&&WX[c]?W
 /* ===== الرئيسية ===== */
 function renderHome(){
   const ph=phase(),D=tripDays();
-  document.querySelectorAll("#route span").forEach(s=>s.classList.toggle("here",s.dataset.c===ph));
+  const nowCity=ph==="trip"?D[tripIndex()-1]?.city:null,from=stops().length>3?"":(S.trip.from??"الدمام");
+  $("h-name").textContent=tripName();
+  $("route").innerHTML=[from?`<span>${esc(from)}</span>`:"",...stops().map(c=>`<span class="${c.id===nowCity?"here":""}">${esc(c.name)}</span>`),from?`<span>${esc(from)}</span>`:""].filter(Boolean).join("<i></i>");
   const card=$("h-card");
   if(!S.ready){card.innerHTML=`<div class="cd"><b class="sk">00</b><div class="tx"><strong class="sk">——————————</strong><small class="sk" style="margin-top:4px">—————</small></div></div>`;}
-  else if(ph==="madinah"||ph==="istanbul"){card.innerHTML=nowNext()}
+  else if(ph==="trip"){card.innerHTML=nowNext()}
   else if(ph==="after"){card.innerHTML=`<button class="cd press" data-go="memories"><b>${svg("photo")}</b><div class="tx"><strong>ذكرياتنا</strong><small>صور الرحلة يوم بيوم</small></div><span class="chev">‹</span></button>`;
     card.querySelector("b").style.cssText="font-size:0;color:var(--acc)";card.querySelector("svg").style.cssText="width:34px;height:34px"}
   else{const dl=daysLeft(S.trip.date),P=prepList(),done=P.filter(x=>x.done).length;
@@ -99,8 +118,10 @@ function renderHome(){
     const range=S.trip.date?`${dayDate(1,{day:"numeric"})}–${dayDate(D.length,{day:"numeric",month:"long"})}`:"";
     card.innerHTML=`<button class="cd press" data-open="prep"><b>${big}</b><div class="tx"><strong>${lab}</strong><small>${range} · <span class="prog">التجهيز ${num(done)}/${num(P.length)} <i><b style="width:${P.length?done/P.length*100:0}%"></b></i></span></small></div><span class="chev">‹</span></button>`}
   renderCal();
-  for(const c of CITIES){const ps=S.places.filter(p=>p.city===c.id);const m=ps.filter(p=>p.pri==="must").length;
-    $("c-"+c.id).innerHTML=!S.ready?`<span class="sk">——————</span>`:ps.length?`${num(ps.length)} أماكن · ${num(m)} ما نفوّته`:"لا أماكن بعد"}
+  const ST=stops();$("chapters").classList.toggle("many",ST.length>2);
+  $("chapters").innerHTML=!S.ready?`<div class="ch sk"></div><div class="ch sk"></div>`:ST.length?ST.map((c,i)=>{const ps=S.places.filter(p=>p.city===c.id),m=ps.filter(p=>p.pri==="must").length;
+    return `<button class="ch press" style="${cv(c.id)}" data-go="plan" data-city="${esc(c.id)}"><small>الفصل ${ORD[i]||num(i+1)} · ${num(c.nights)} ${c.nights===1?"ليلة":c.nights===2?"ليلتين":"ليالي"}</small><h2>${esc(c.name)}</h2><p>${ps.length?`${num(ps.length)} أماكن · ${num(m)} ما نفوّته`:"لا أماكن بعد"}</p></button>`}).join("")
+    :`<button class="ch press" data-open="tripsheet" style="grid-column:1/-1"><h2>أضيفوا محطات الرحلة</h2><p>المدن وعدد الليالي في كل مدينة</p></button>`;
 }
 function nowNext(){
   const i=tripIndex(),ps=dayItems(i),k=ps.findIndex(p=>!p.done),cur=ps[k],nxt=k>=0?ps.slice(k+1).find(p=>!p.done):null;
@@ -112,29 +133,29 @@ function nowNext(){
 // تقويم: من الأسبوع اللي قبل الرحلة إلى الأسبوع اللي بعدها، يبدأ من الأحد
 function renderCal(){const el=$("cal");
   if(!S.ready){el.innerHTML=`<div class="mh"><span class="sk">——————</span></div><div class="sk" style="height:180px;border-radius:10px"></div>`;return}
-  if(!S.trip.date){el.innerHTML=`<div class="empty" style="padding:18px">${"حددوا تاريخ السفر من الإعدادات"}<button data-go="settings">الإعدادات</button></div>`;return}
+  if(!S.trip.date){el.innerHTML=`<div class="empty" style="padding:18px">حددوا تاريخ السفر<button data-open="tripsheet">تعديل الرحلة</button></div>`;return}
   const [y,m,d]=S.trip.date.split("-").map(Number),D=tripDays(),start=new Date(y,m-1,d),end=new Date(y,m-1,d+D.length-1);
   const a=new Date(y,m-1,d-7);a.setDate(a.getDate()-a.getDay());const b=new Date(end);b.setDate(b.getDate()+7+(6-b.getDay()));
   const today=localDate(new Date()),fmt=o=>start.toLocaleDateString(AR,o);
   const wd=["أحد","إثنين","ثلاثاء","أربعاء","خميس","جمعة","سبت"].map(w=>`<span>${w}</span>`).join("");
   let g="";for(const t=new Date(a);t<=b;t.setDate(t.getDate()+1)){const i=Math.round((t-start)/864e5)+1,inT=i>=1&&i<=D.length,city=inT?(D[i-1].city||""):"";
-    const cls=[inT?"trip "+city:"",inT&&(i===1||t.getDay()===0||D[i-2]?.city!==city)?"s":"",inT&&(i===D.length||t.getDay()===6||D[i]?.city!==city)?"e":"",localDate(t)===today?"now":"",t.getMonth()!==start.getMonth()&&!inT?"o":""].filter(Boolean).join(" ");
+    const cls=[inT?"trip":"",inT&&(i===1||t.getDay()===0||D[i-2]?.city!==city)?"s":"",inT&&(i===D.length||t.getDay()===6||D[i]?.city!==city)?"e":"",localDate(t)===today?"now":"",t.getMonth()!==start.getMonth()&&!inT?"o":""].filter(Boolean).join(" ");
     const w=inT?wxFor(i):null;
     const lab=w?`<small class="wx">${wxIcon(w.c)}${w.hi}°</small>`:t.getDate()===1?`<small class="m1">${t.toLocaleDateString(AR,{month:"short"})}</small>`:"";
-    g+=inT?`<button class="${cls}" data-day="${i}" aria-label="يوم ${i}"><span>${t.getDate()}</span>${lab}</button>`:`<div class="${cls}"><span>${t.getDate()}</span>${lab}</div>`}
-  el.innerHTML=`<div class="mh">${fmt({month:"long",year:"numeric"})}<small><span><i style="background:var(--mad)"></i>المدينة</span><span><i style="background:var(--ist)"></i>إسطنبول</span></small></div><div class="wd">${wd}</div><div class="gd">${g}</div>`}
+    g+=inT?`<button class="${cls}" style="${cv(city)}" data-day="${i}" aria-label="يوم ${i}"><span>${t.getDate()}</span>${lab}</button>`:`<div class="${cls}"><span>${t.getDate()}</span>${lab}</div>`}
+  el.innerHTML=`<div class="mh">${fmt({month:"long",year:"numeric"})}<small>${stops().slice(0,3).map(c=>`<span><i style="background:${pal(c.id).c}"></i>${esc(c.name.split(" ")[0])}</span>`).join("")}</small></div><div class="wd">${wd}</div><div class="gd">${g}</div>`}
 $("cal").addEventListener("click",e=>{const b=e.target.closest("[data-day]");if(!b)return;S.day=+b.dataset.day;go("today")});
 
 /* ===== التخطيط ===== */
 const PH=new Map();
 function loadPhoto(id){if(!PH.has(id))PH.set(id,getDoc(doc(db,"trips",TRIP,"photos",id)).then(s=>s.exists()?s.data().data:"").catch(()=>{PH.delete(id);return ""}));return PH.get(id)}
 function fillPhotos(root){root.querySelectorAll("img[data-ph]").forEach(im=>{const id=im.dataset.ph;loadPhoto(id).then(u=>{if(u&&/^data:image\//.test(u)&&im.dataset.ph===id)im.src=u})})}
-const cover=p=>p.photos?.length?`<img class="cover" alt="" data-ph="${esc(p.photos[0])}">`:`<div class="cover ${esc(p.city)}">${svg(ptype(p))}</div>`;
+const cover=p=>p.photos?.length?`<img class="cover" alt="" data-ph="${esc(p.photos[0])}">`:`<div class="cover ct" style="${cv(p.city)}">${svg(ptype(p))}</div>`;
 
 function seg(el,items,cur,on){el.innerHTML=items.map(([k,v])=>`<button data-k="${k}" aria-pressed="${cur===k}">${v}</button>`).join("");
   el.onclick=e=>{const b=e.target.closest("button");if(!b)return;on(b.dataset.k);render()}}
 function renderPlan(){
-  seg($("p-city"),CITIES.map(c=>[c.id,c.name]),S.city,k=>S.city=k);
+  if(!stopOf(S.city))S.city=stops()[0]?.id||"";seg($("p-city"),stops().map(c=>[c.id,c.name]),S.city,k=>S.city=k);
   seg($("p-pri"),[["all","الكل"],["must","ما نفوّته"],["maybe","إذا تيسّر"]],S.pri,k=>S.pri=k);
   if(!S.ready){$("p-grid").innerHTML=Array.from({length:6},()=>`<div class="card"><div class="cover sk" style="border-radius:0"></div><div class="b"><h3 class="sk">————————</h3><div class="tags"><span class="tag sk">————</span></div></div></div>`).join("");$("p-empty").innerHTML="";return}
   const ps=S.places.filter(p=>p.city===S.city&&(S.pri==="all"||p.pri===S.pri));
@@ -158,7 +179,7 @@ function renderToday(){
   if(!S.ready){$("t-body").innerHTML=`<div class="dayh x sk" style="height:96px"></div><div class="tl">${Array.from({length:4},()=>`<div class="sk" style="height:56px;border-radius:12px;margin-inline-start:82px"></div>`).join("")}</div>`;return}
   const x=D[S.day-1]||{},ps=dayItems(S.day),isToday=tripIndex()===S.day,k=isToday?ps.findIndex(p=>!p.done):-1,w=wxFor(S.day);
   const un=S.places.filter(p=>!p.day&&p.pri==="must").length;
-  const head=`<div class="dayh ${esc(x.city||"x")}"><small><span>${esc(dayDate(S.day,{weekday:"long",day:"numeric",month:"long"}))}${x.city?" · "+esc(cname(x.city)):""}</span>${w?`<span>${wxIcon(w.c)} ${w.hi}° / ${w.lo}°</span>`:""}</small><h2>${esc(x.title||"اليوم "+num(S.day))}</h2>${x.move?`<p>التنقل: ${esc(x.move)}</p>`:""}${x.note?`<p>${esc(x.note)}</p>`:""}</div>`;
+  const head=`<div class="dayh ${x.city&&stopOf(x.city)?"ct":"x"}" style="${cv(x.city)}"><button class="dedit" data-open="daysheet">تعديل</button><small><span>${esc(dayDate(S.day,{weekday:"long",day:"numeric",month:"long"}))}${x.city?" · "+esc(cname(x.city)):""}</span>${w?`<span>${wxIcon(w.c)} ${w.hi}° / ${w.lo}°</span>`:""}</small><h2>${esc(x.title||"اليوم "+num(S.day))}</h2>${x.move?`<p>التنقل: ${esc(x.move)}</p>`:""}${x.note?`<p>${esc(x.note)}</p>`:""}</div>`;
   const row=(p,i)=>`<div class="ti ${p.pri}${p.done?" done":""}${i===k?" cur":""}" data-pid="${esc(p.id)}">
     <span class="tt">${esc(hhmm(p.time))}</span>
     <button class="dot" data-done="${esc(p.id)}" aria-label="${p.done?"إلغاء تم":"تم"}"><i>${p.done?"✓":""}</i></button>
@@ -255,8 +276,10 @@ function render(){
   for(const v of VIEWS)$("v-"+v).hidden=S.view!==v;
   document.querySelectorAll(".tabs button").forEach(b=>{if(b.dataset.go===S.view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   $("fab").hidden=S.view!=="plan"||!S.canWrite;
-  const ph=phase();document.documentElement.dataset.phase=ph;
-  document.querySelector('meta[name=theme-color]').content={before:"#3f3596",madinah:"#0a5f4e",istanbul:"#173f73",after:"#7a3c2a"}[ph];
+  const ph=phase(),R=document.documentElement;R.dataset.phase=ph;let th={before:"#3f3596",after:"#7a3c2a"}[ph];
+  if(ph==="trip"){const P=pal(tripDays()[tripIndex()-1]?.city);R.style.setProperty("--nl",`linear-gradient(160deg,${P.nl.replace(","," 0%,")} 100%)`);R.style.setProperty("--nd",`linear-gradient(160deg,${P.nd.replace(","," 0%,")} 100%)`);th=P.nl.split(",")[0]}
+  else{R.style.removeProperty("--nl");R.style.removeProperty("--nd")}
+  document.querySelector('meta[name=theme-color]').content=th;
   ({home:renderHome,plan:renderPlan,today:renderToday,settings:renderSettings,memories:renderMemories})[S.view]();
   syncNav();
 }
@@ -277,7 +300,7 @@ async function toggleDone(id){const p=S.places.find(x=>x.id===id);if(!p||!S.canW
   try{await setDoc(doc(db,"trips",TRIP,"places",id),{done:p.done},{merge:true})}catch(e){toast("تعذّر الحفظ")}}
 
 /* ===== الأوراق المنبثقة: فتح وإغلاق بحركة، وسحب لتحت للإغلاق ===== */
-function openSheet(id){const s=$(id);if(id==="prep")renderPrep();s.hidden=false;$("scroller").style.overflow="hidden";requestAnimationFrame(()=>requestAnimationFrame(()=>s.classList.add("show")))}
+function openSheet(id){const s=$(id);if(id==="prep")renderPrep();if(id==="tripsheet")openTrip(false);if(id==="tripsl")renderTrips();if(id==="daysheet")openDay();s.hidden=false;$("scroller").style.overflow="hidden";requestAnimationFrame(()=>requestAnimationFrame(()=>s.classList.add("show")))}
 function closeSheet(id){const s=$(id);if(s.hidden)return;s.classList.remove("show");const pan=s.querySelector(".pan");if(pan.style.transform)pan.style.transform="translateY(100%)";
   const done=()=>{s.hidden=true;pan.style.transform="";if(document.querySelectorAll(".sheet:not([hidden])").length===0)$("scroller").style.overflow=""};
   matchMedia("(prefers-reduced-motion:reduce)").matches?done():setTimeout(done,300);if(id==="sheet")S.edit=null}
@@ -291,6 +314,7 @@ document.querySelectorAll(".sheet").forEach(s=>{
 addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".sheet:not([hidden])").forEach(s=>closeSheet(s.id))});
 
 /* ===== ورقة المكان ===== */
+function cityOpts(){$("f-city").innerHTML=stops().map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}
 function dayOpts(){$("f-day").innerHTML=`<option value="0">بدون يوم</option>`+tripDays().map((x,i)=>{const dt=dayDate(i+1,{day:"numeric",month:"short"});return `<option value="${i+1}">يوم ${num(i+1)}${dt?" · "+dt:""}${x.city?" · "+cname(x.city):""}</option>`}).join("")}
 function renderTypes(){$("f-type").innerHTML=TYPES.map(([k,v])=>`<button type="button" data-t="${k}" aria-pressed="${S.type===k}">${svg(k)}${v}</button>`).join("")}
 $("f-type").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.type=b.dataset.t;renderTypes()});
@@ -317,7 +341,7 @@ function openEd(id){
   S.edit=p?p.id:null;S.photos=p?[...(p.photos||[])]:[];S.type=p?ptype(p):"sight";
   $("ed-title").textContent=p?"تعديل المكان":"مكان جديد";
   $("f-name").value=p?.name||"";$("f-tr").value=p?.tr||"";$("f-city").value=p?.city||S.city;$("f-pri").value=p?.pri||"must";
-  dayOpts();$("f-links").value=(p?.links||[]).join("\n");$("f-note").value=p?.note||"";
+  cityOpts();if(p?.city&&!stopOf(p.city))$("f-city").insertAdjacentHTML("beforeend",`<option value="${esc(p.city)}">${esc(p.city)}</option>`);$("f-city").value=p?.city||S.city||stops()[0]?.id||"";dayOpts();$("f-links").value=(p?.links||[]).join("\n");$("f-note").value=p?.note||"";
   $("f-day").value=String(p?.day||0);$("f-time").value=p?.time||"";
   $("ed-del").hidden=!p;$("ed-err").textContent="";$("ph-msg").textContent="";
   renderTypes();renderPhotos();openSheet("sheet");
@@ -366,9 +390,6 @@ $("ed-del").onclick=async()=>{
   const id=S.edit,p=S.places.find(x=>x.id===id);if(!p)return;const {id:_,...data}=p;closeSheet("sheet");
   try{await deleteDoc(doc(db,"trips",TRIP,"places",id));snack(`انحذف «${p.name}»`,()=>setDoc(doc(db,"trips",TRIP,"places",id),data))}catch(err){toast("تعذّر الحذف")}};
 
-let dateT;
-$("f-date").addEventListener("change",()=>{clearTimeout(dateT);const v=$("f-date").value;
-  dateT=setTimeout(async()=>{if(!S.canWrite||!v||v===S.trip.date)return;try{await setDoc(doc(db,"trips",TRIP),{date:v},{merge:true})}catch(e){toast("تعذّر حفظ التاريخ")}},400)});
 
 /* ===== رسائل قصيرة ===== */
 let snackT,snackFn=null;
@@ -380,7 +401,7 @@ addEventListener("online",netNote);addEventListener("offline",netNote);
 
 /* ===== الإعدادات ===== */
 function renderSettings(){const t=localStorage.getItem("theme")||"auto";$("s-theme").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t));
-  if(document.activeElement!==$("f-date"))$("f-date").value=S.trip.date||"";
+  $("s-trip").textContent=tripName();
   $("s-prep").textContent=`${num(prepList().filter(x=>x.done).length)}/${num(prepList().length)}`}
 function applyTheme(){const t=localStorage.getItem("theme")||"auto";if(t==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t}
 applyTheme();
@@ -393,6 +414,68 @@ const titleIO=new IntersectionObserver(es=>{for(const e of es)if(!e.target.close
 document.querySelectorAll(".head h1").forEach(h=>titleIO.observe(h));
 function syncNav(){const h=document.querySelector(`#v-${S.view} .head h1`);navT.textContent=h?h.textContent:"";if(!h)navB.classList.remove("on")}
 
+/* ===== الرحلات: تعديل، رحلة جديدة، التنقل بينها ===== */
+const nightsTxt=n=>n===1?"ليلة":n===2?"ليلتين":`${num(n)} ليالي`;
+// الأيام تنبني من المحطات: كل ليلة يوم، وآخر يوم للعودة. نحتفظ بعنوان اليوم إذا ما تغيّرت مدينته
+function buildDays(st,old=[]){const out=[];st.forEach(c=>{for(let i=0;i<c.nights;i++)out.push(c.id)});if(st.length)out.push(st[st.length-1].id);
+  return out.map((city,i)=>{const o=old[i];return o&&o.city===city?{...o,city}:{city}})}
+let TF=null;
+function openTrip(isNew){const T=isNew?{}:S.trip;
+  TF={isNew,name:isNew?"":tripName(),date:T.date||"",from:isNew?"الدمام":(T.from??"الدمام"),stops:isNew?[{id:"c"+Date.now(),name:"",nights:2,c:0}]:stops().map(c=>({...c}))};
+  $("tf-title").textContent=isNew?"رحلة جديدة":"تعديل الرحلة";$("tf-name").value=TF.name;$("tf-date").value=TF.date;$("tf-from").value=TF.from;$("tf-err").textContent="";renderTF()}
+function renderTF(){
+  $("tf-stops").innerHTML=TF.stops.map((c,i)=>`<div class="stp" data-i="${i}"><span class="hd2" aria-label="اسحب للترتيب">${svg("grip")}</span><i class="sw2" style="background:${PAL[(c.c??i)%PAL.length].c}"></i>
+    <input class="stn" data-i="${i}" value="${esc(c.name)}" placeholder="اسم المدينة" aria-label="المدينة ${i+1}" autocomplete="off">
+    <span class="stepper"><button type="button" data-n="-1" data-i="${i}" aria-label="أقل">−</button><b>${nightsTxt(c.nights)}</b><button type="button" data-n="1" data-i="${i}" aria-label="أكثر">+</button></span>
+    <button type="button" class="xs" data-rs="${i}" aria-label="حذف المحطة"${TF.stops.length<2?" disabled":""}>×</button></div>`).join("");
+  const n=TF.stops.reduce((a,c)=>a+c.nights,0),days=n+1;let sum=`${num(days)} أيام · ${nightsTxt(n)}`;
+  const d=$("tf-date").value;if(d){const [y,m,dd]=d.split("-").map(Number),e=new Date(y,m-1,dd+days-1);sum+=` · يرجعون ${e.toLocaleDateString(AR,{weekday:"long",day:"numeric",month:"long"})}`}
+  $("tf-sum").textContent=sum}
+$("tf-stops").addEventListener("input",e=>{const t=e.target.closest(".stn");if(t){TF.stops[+t.dataset.i].name=t.value;TF.stops[+t.dataset.i].lat=null}});
+$("tf-stops").addEventListener("click",e=>{const b=e.target.closest("[data-n]"),r=e.target.closest("[data-rs]");
+  if(b){const c=TF.stops[+b.dataset.i];c.nights=Math.min(30,Math.max(1,c.nights+ +b.dataset.n));renderTF()}
+  else if(r&&TF.stops.length>1){TF.stops.splice(+r.dataset.rs,1);renderTF()}});
+$("tf-add").onclick=()=>{const used=TF.stops.map(c=>c.c??0);let c=0;while(used.includes(c)&&c<PAL.length)c++;TF.stops.push({id:"c"+Date.now(),name:"",nights:2,c:c%PAL.length});renderTF();setTimeout(()=>[...document.querySelectorAll(".stn")].pop()?.focus(),30)};
+$("tf-date").addEventListener("change",renderTF);
+// ترتيب المحطات بالسحب
+let sd=null;
+$("tf-stops").addEventListener("pointerdown",e=>{const h=e.target.closest(".hd2");if(!h)return;e.preventDefault();const rows=[...$("tf-stops").children],row=h.closest(".stp"),idx=rows.indexOf(row);
+  sd={row,rows,idx,to:idx,y0:e.clientY,mids:rows.map(r=>{const b=r.getBoundingClientRect();return b.top+b.height/2}),hgt:row.getBoundingClientRect().height,id:e.pointerId};row.classList.add("dragging");h.setPointerCapture(e.pointerId)});
+$("tf-stops").addEventListener("pointermove",e=>{if(!sd||e.pointerId!==sd.id)return;const dy=e.clientY-sd.y0;sd.row.style.transform=`translateY(${dy}px)`;const c=sd.mids[sd.idx]+dy;let to=sd.idx;
+  sd.mids.forEach((m,j)=>{if(j<sd.idx&&c<m)to=Math.min(to,j);if(j>sd.idx&&c>m)to=Math.max(to,j)});sd.to=to;
+  sd.rows.forEach((r,j)=>{if(r!==sd.row)r.style.transform=j>sd.idx&&j<=to?`translateY(${-sd.hgt}px)`:j<sd.idx&&j>=to?`translateY(${sd.hgt}px)`:""})});
+const sdEnd=e=>{if(!sd||e.pointerId!==sd.id)return;const d=sd;sd=null;if(d.to!==d.idx)TF.stops.splice(d.to,0,TF.stops.splice(d.idx,1)[0]);renderTF()};
+$("tf-stops").addEventListener("pointerup",sdEnd);$("tf-stops").addEventListener("pointercancel",sdEnd);
+// إحداثيات المدينة للطقس (نفس مصدر الطقس المجاني)
+async function geo(name){const tries=[name,name.replace(/^ال/,""),name.split(" ")[0]];
+  for(const q of [...new Set(tries)]){try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),4000);
+    const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=ar&format=json`,{signal:ctl.signal});const j=await r.json();
+    if(j.results?.[0])return {lat:j.results[0].latitude,lon:j.results[0].longitude,en:j.results[0].name}}catch(e){}}return {}}
+$("tf").addEventListener("submit",async e=>{e.preventDefault();
+  const name=$("tf-name").value.trim(),date=$("tf-date").value,from=$("tf-from").value.trim(),st=TF.stops.map(c=>({...c,name:c.name.trim()}));
+  if(!name){$("tf-err").textContent="اكتبوا اسم الرحلة";$("tf-name").focus();return}
+  if(st.some(c=>!c.name)){$("tf-err").textContent="اكتبوا اسم كل مدينة، أو احذفوا المحطة الفاضية";return}
+  if(!S.canWrite)return;$("tf-save").textContent="جاري الحفظ…";$("tf-save").disabled=true;
+  for(const c of st){const k=Object.entries(KNOWN).find(([id,v])=>v.name===c.name);if(k){Object.assign(c,{lat:k[1].lat,lon:k[1].lon,en:k[1].en})}else if(c.lat==null){Object.assign(c,await geo(c.name))}
+    for(const f of ["lat","lon","en"])if(c[f]==null)delete c[f]}
+  const data={name,date,from,stops:st,days:buildDays(st,TF.isNew?[]:tripDays())};
+  try{if(TF.isNew){const ref=doc(collection(db,"trips"));await setDoc(ref,{...data,created:Date.now()});closeSheet("tripsheet");closeSheet("tripsl");switchTrip(ref.id);go("home");snack(`انضافت «${name}»`)}
+    else{const p=setDoc(doc(db,"trips",TRIP),data,{merge:true});closeSheet("tripsheet");wxOnce=false;await p;snack("انحفظت الرحلة")}}
+  catch(err){$("tf-err").textContent="تعذّر الحفظ، حاولوا مرة ثانية"}
+  finally{$("tf-save").textContent="حفظ";$("tf-save").disabled=false}});
+function renderTrips(){const L=[...S.trips].sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  $("tl-list").innerHTML=L.map(t=>{const nm=t.name||(t.id==="main"?"المدينة المنورة وإسطنبول":"رحلة");const dt=t.date?new Date(t.date+"T00:00").toLocaleDateString(AR,{day:"numeric",month:"long",year:"numeric"}):"بدون تاريخ";
+    return `<button class="cell trp" data-trip="${esc(t.id)}"><span><b>${esc(nm)}</b><small>${esc(dt)}</small></span>${t.id===TRIP?`<span class="ok">✓</span>`:""}</button>`}).join("")}
+$("tl-list").addEventListener("click",e=>{const b=e.target.closest("[data-trip]");if(!b)return;closeSheet("tripsl");if(b.dataset.trip!==TRIP){switchTrip(b.dataset.trip);go("home")}});
+$("tl-new").onclick=()=>{openTrip(true);const s=$("tripsheet");s.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>s.classList.add("show")))};
+// تعديل عنوان اليوم ووسيلة التنقل
+function openDay(){const x=tripDays()[S.day-1]||{};$("dy-title").textContent=`يوم ${num(S.day)}${dayDate(S.day,{day:"numeric",month:"long"})?" · "+dayDate(S.day,{weekday:"long",day:"numeric",month:"long"}):""}`;
+  $("dy-t").value=x.title||"";$("dy-m").value=x.move||"";$("dy-n").value=x.note||""}
+$("dy").addEventListener("submit",async e=>{e.preventDefault();if(!S.canWrite)return;const D=tripDays().map(x=>({...x}));const i=S.day-1;if(!D[i])return;
+  D[i].title=$("dy-t").value.trim();D[i].move=$("dy-m").value.trim();D[i].note=$("dy-n").value.trim();
+  const upd={days:D};if(!Array.isArray(S.trip.stops)||!S.trip.stops.length)upd.stops=stops().map(c=>({...c}));
+  S.trip.days=D;closeSheet("daysheet");render();try{await setDoc(doc(db,"trips",TRIP),upd,{merge:true})}catch(err){toast("تعذّر الحفظ")}});
+
 S.view=fromHash();render();
 
 /* ===== الدخول والبيانات ===== */
@@ -404,24 +487,28 @@ getRedirectResult(auth).catch(()=>{});
 let unsubs=[];
 async function checkAccess(){
   // نتأكد من الصلاحية قبل الاشتراك؛ بدون نت نكمل من الذاكرة المحلية
-  try{await getDocFromServer(doc(db,"trips",TRIP))}
+  try{await getDocFromServer(doc(db,"trips","main"))}
   catch(e){if(e?.code==="permission-denied")throw e}
 }
-function denied(){unsubs.forEach(u=>u());unsubs=[];S.canWrite=false;
+function denied(){unsubs.forEach(u=>u());unsubs=[];tripUnsubs.forEach(u=>u());tripUnsubs=[];S.canWrite=false;
   gate("هذا الحساب ما عنده صلاحية على رحلاتنا",false,(auth.currentUser?.email||""));
   const b=document.createElement("button");b.textContent="الدخول بحساب ثاني";b.onclick=()=>signOut(auth);$("g-msg").append(document.createElement("br"),b)}
 
-let got={trip:false,places:false},wxOnce=false;
+let got={trip:false,places:false},wxOnce=false,tripUnsubs=[];
+function subTrip(){tripUnsubs.forEach(f=>f());tripUnsubs=[];S.ready=false;got={trip:false,places:false};wxOnce=false;S.places=[];S.trip={};
+  tripUnsubs.push(onSnapshot(doc(db,"trips",TRIP),s=>{if(!s.exists()&&TRIP!=="main"){switchTrip("main");return}S.trip=s.exists()?{...s.data()}:{};got.trip=true;if(!stopOf(S.city))S.city=stops()[0]?.id||"";ready();render()},e=>e.code==="permission-denied"&&denied()));
+  tripUnsubs.push(onSnapshot(collection(db,"trips",TRIP,"places"),snap=>{if(drag)return;S.places=snap.docs.map(d=>({id:d.id,...d.data()}));got.places=true;ready();render()},e=>e.code==="permission-denied"&&denied()))}
+function switchTrip(id){TRIP=id;localStorage.setItem("trip",id);S.day=1;S.city="";PH.clear();subTrip();render()}
 const ready=()=>{if(got.trip&&got.places&&!S.ready){S.ready=true}if(S.ready&&!wxOnce&&S.trip.date){wxOnce=true;loadWeather()}};
 onAuthStateChanged(auth,async u=>{
-  unsubs.forEach(f=>f());unsubs=[];S.ready=false;got={trip:false,places:false};
+  unsubs.forEach(f=>f());unsubs=[];tripUnsubs.forEach(f=>f());tripUnsubs=[];S.ready=false;got={trip:false,places:false};
   if(!u){S.canWrite=false;gate("رحلاتنا الخاصة",true);return}
   gate("");render();
   $("s-email").textContent=u.email||"";
   try{await checkAccess()}catch(e){return denied()}
   S.canWrite=true;
-  unsubs.push(onSnapshot(doc(db,"trips",TRIP),s=>{S.trip=s.exists()?{...s.data()}:{};got.trip=true;ready();render()},e=>e.code==="permission-denied"&&denied()));
-  unsubs.push(onSnapshot(collection(db,"trips",TRIP,"places"),snap=>{if(drag)return;S.places=snap.docs.map(d=>({id:d.id,...d.data()}));got.places=true;ready();render()},e=>e.code==="permission-denied"&&denied()));
+  subTrip();
+  unsubs.push(onSnapshot(collection(db,"trips"),snap=>{S.trips=snap.docs.map(d=>({id:d.id,...d.data()}));if(!$("tripsl").hidden)renderTrips()},()=>{}));
   netNote();
 });
 
