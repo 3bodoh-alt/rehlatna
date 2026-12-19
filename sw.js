@@ -1,5 +1,5 @@
 // يخلي الموقع يفتح بدون نت: ملفات الموقع ومكتبات Firebase تنحفظ في الجهاز. البيانات نفسها في ذاكرة Firestore المحلية
-const CACHE='rehlatna-v11';
+const CACHE='rehlatna-v12';
 const FILES=['./','index.html','app.js','firebase-config.js','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FILES.map(f=>fetch(f,{cache:'reload'}).then(r=>{if(r.ok)return c.put(f,r)})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
