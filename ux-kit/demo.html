@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>UX Kit — نموذج</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f2f5f3">
+<script>(function(){try{var t=localStorage.getItem('theme')||'mint',m=localStorage.getItem('mode')||'auto',h=document.documentElement,d=m==='dark'||(m!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);if(t!=='mint')h.setAttribute('data-theme',t);if(d)h.classList.add('dark');}catch(e){}})();</script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ux-kit.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr"><div><h1>التطبيق</h1><div class="sub">نموذج لكل مكونات الكِت</div></div>
+    <div class="hb"><span class="net-st" id="netSt"></span>
+      <button class="ibtn" id="eyeBtn" type="button" aria-label="إخفاء المبالغ"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button class="ibtn" id="setBtn" type="button" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div></div>
+
+  <section class="page" data-pg="home">
+    <div class="subt" data-pg="home"><button type="button" data-g="pend">التأكيد</button><button type="button" data-g="st">الملخص</button><button type="button" data-g="list">القائمة</button></div>
+    <div class="pgrid g3">
+      <div class="col">
+        <div class="card" data-g="pend"><h2>بانتظار التأكيد</h2><div id="pager"></div></div>
+      </div>
+      <div class="col">
+        <div class="kpis" data-g="st"><div class="card k"><div class="l">اليوم</div><div class="v" id="k1"></div></div><div class="card k"><div class="l">الأسبوع</div><div class="v" id="k2"></div></div><div class="card k"><div class="l">الشهر</div><div class="v" id="k3"></div></div></div>
+        <div class="card" data-g="st"><h2>إضافة</h2>
+          <input class="big" inputmode="decimal" placeholder="المبلغ" autocomplete="off">
+          <label>الفئة</label><div class="chips g4" id="cats"></div>
+          <label>مين؟</label><div id="names"></div>
+          <label class="ck">تكرار شهري <input type="checkbox"></label>
+          <button class="save" id="saveBtn" type="button">حفظ</button></div>
+      </div>
+      <div class="col">
+        <div class="card" data-g="list"><div class="ch2"><h2>المحافظ</h2><button class="sbtn" id="openSheet" type="button">＋ إضافة</button></div><div class="tiles" id="tiles"></div></div>
+      </div>
+    </div>
+  </section>
+  <section class="page" data-pg="ana" hidden><div class="pgrid one"><div class="col"><div class="card"><h2>التحليل</h2><div class="seg"><button class="on" type="button">أسبوع</button><button type="button">شهر</button><button type="button">سنة</button></div><div class="m">صفحة ثانية</div></div></div></div></section>
+</div>
+<nav class="tabs" id="tabs">
+  <button type="button" data-pg="home" data-title="التطبيق"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>الرئيسية</span></button>
+  <button type="button" class="fab" id="fab" aria-label="إضافة"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i></button>
+  <button type="button" data-pg="ana" data-title="التحليل"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>التحليل</span></button>
+</nav>
+<script src="ux-kit.js"></script>
+<script>
+var mk=UX.mk;
+function render(){
+  document.getElementById('k1').textContent=UX.money(125);document.getElementById('k2').textContent=UX.money(1840);document.getElementById('k3').textContent=UX.money(7320.5);
+  var t=document.getElementById('tiles');t.replaceChildren();
+  [['الراجحي','جاري',12500,'#0a8050'],['STC Pay','محفظة',340,'#5b2d8e'],['كاش','نقد',220,'#b45309'],['بطاقة','ائتمانية',-1800,'#c0392b']].forEach(function(w){
+    var b=mk('button','tile');b.type='button';var n=mk('div','tn');n.append(mk('span',null,w[0]));b.append(n,mk('div','tk',w[1]),mk('div','tv',UX.money(w[2])));var s=mk('i','tstrip');s.style.background=w[3];b.append(s);
+    b.onclick=function(){b.classList.toggle('open');};t.append(b);});}
+var cats=document.getElementById('cats');['أكل','بنزين','بيت','صحة','ترفيه','سفر','هدايا','أخرى'].forEach(function(c,i){var b=mk('button','chip'+(i?'':' on'));b.type='button';b.append(mk('span',null,'●'),mk('span',null,c));b.onclick=function(){[].forEach.call(cats.children,function(x){x.classList.remove('on');});b.classList.add('on');};cats.append(b);});
+document.getElementById('names').append(UX.nameGrid(['أحمد','محمد','عبدالعزيز'],null,function(){}));
+var items=[{t:'مطعم',a:45},{t:'محطة',a:120},{t:'صيدلية',a:38.5}];
+UX.pager(document.getElementById('pager'),items,function(it,box,done){var r=mk('div','row');r.append(mk('span',null,it.t),mk('span','num',UX.money(it.a,2)));box.append(r);
+  var bt=mk('div','btns'),ok=mk('button','pok','تأكيد'),no=mk('button','c','رفض');ok.type=no.type='button';ok.onclick=function(){done();UX.undo('تأكدت «'+it.t+'»',function(){});};no.onclick=done;bt.append(ok,no);box.append(bt);});
+document.getElementById('eyeBtn').onclick=UX.toggleHide;UX.onRender=render;
+document.getElementById('setBtn').onclick=function(){var c=mk('div');c.append(mk('div','sgh','المظهر'));var l=mk('div','sgl'),f=mk('div','frm');UX.themePicker(f);l.append(f);c.append(l);UX.sheet('الإعدادات',c);};
+document.getElementById('openSheet').onclick=document.getElementById('fab').onclick=function(){var c=mk('div','card');c.append(mk('label',null,'الاسم'),mk('input'));var s=mk('button','save','حفظ');c.append(s);var close=UX.sheet('محفظة جديدة',c);s.onclick=function(){close();UX.toast('انحفظت ✓');};};
+document.getElementById('saveBtn').onclick=function(){UX.undo('انحفظ المصروف',function(){});};
+UX.keys.KeyN=function(){document.getElementById('openSheet').click();};
+render();UX.init({sw:false});
+</script>
+</body>
+</html>
