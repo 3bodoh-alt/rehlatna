@@ -16,7 +16,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .wrap{max-width:1440px}
 .press{transition:transform .15s ease}
 .page:not([hidden]){animation:fade .22s ease-out}
-@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
 .mac{display:none}
 @media (min-width:1000px){.mac{display:block}}
 .sk{background:var(--fill);border-radius:8px;color:transparent!important;position:relative;overflow:hidden}
@@ -264,3 +264,6 @@ body.demo .hdr h1::after{background:var(--demo)}
 @media (max-width:759px){.pgrid{gap:12px}.col>*+*{margin-top:0}}
 .dedit{z-index:2}
 .swipe{background:var(--panel)}.swipe:has(.row2.sw),.swipe:has(.row2.open){background:var(--bad)}
+/* الشريط السفلي ثابت مهما تغيّر طول الصفحة بين التبويبات (iOS) */
+html{overscroll-behavior-y:none}
+.wrap{min-height:100vh}
