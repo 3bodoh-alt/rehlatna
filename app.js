@@ -1,10 +1,10 @@
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,onSnapshot,getDoc,getDocFromServer,setDoc,deleteDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {DEMO,initializeApp,getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,onSnapshot,getDoc,getDocFromServer,setDoc,deleteDoc,writeBatch,serverTimestamp} from "./db.js";
 import {firebaseConfig} from "./firebase-config.js";
 
 // رحلة واحدة مشتركة بين عبدالله وزوجته: trips/main (+ places، photos). الصلاحية في قواعد Firestore بالإيميل
-let TRIP=localStorage.getItem("trip")||"main";
+// وضع العرض يحفظ الرحلة المختارة بمفتاح ثاني عشان ما يغيّر اختياركم الحقيقي
+const TK=DEMO?"rh-demo-trip":"trip";
+let TRIP=localStorage.getItem(TK)||"main";
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
@@ -49,7 +49,7 @@ const IC={
   grip:"M8 5h2v2H8zm6 0h2v2h-2zM8 11h2v2H8zm6 0h2v2h-2zM8 17h2v2H8zm6 0h2v2h-2z",
   photo:"M4 5h3l2-2h6l2 2h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm8 3.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z",
   cal:"M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 9h14v11H5z"};
-const svg=(k,cls="")=>`<svg viewBox="0 0 24 24" aria-hidden="true"${cls?` class="${cls}"`:""}><path d="${IC[k]}"/></svg>`;
+const svg=(k,cls="")=>`<svg viewBox="0 0 24 24" aria-hidden="true" class="f${cls?" "+cls:""}"><path d="${IC[k]}"/></svg>`;
 const TYPES=[["sight","معلم"],["food","مطعم"],["cafe","كافيه"],["park","طبيعة"],["shop","تسوق"],["stay","إقامة"],["move","تنقّل"]];
 // تخمين النوع للأماكن القديمة اللي ما لها نوع
 function guessType(n=""){
@@ -106,23 +106,30 @@ const wxFor=(n)=>{const t=dayObj(n),c=tripDays()[n-1]?.city;return t&&c&&WX[c]?W
 function renderHome(){
   const ph=phase(),D=tripDays();
   const nowCity=ph==="trip"?D[tripIndex()-1]?.city:null,from=stops().length>3?"":(S.trip.from??"الدمام");
-  $("h-name").textContent=tripName();
-  $("route").innerHTML=[from?`<span>${esc(from)}</span>`:"",...stops().map(c=>`<span class="${c.id===nowCity?"here":""}">${esc(c.name)}</span>`),from?`<span>${esc(from)}</span>`:""].filter(Boolean).join("<i></i>");
-  const card=$("h-card");
+  setHead(tripName(),[from,...stops().map(c=>c.name),from].filter(Boolean).join(" — "));
+  const card=$("h-card");card.className="hero";
   if(!S.ready){card.innerHTML=`<div class="cd"><b class="sk">00</b><div class="tx"><strong class="sk">——————————</strong><small class="sk" style="margin-top:4px">—————</small></div></div>`;}
   else if(ph==="trip"){card.innerHTML=nowNext()}
   else if(ph==="after"){card.innerHTML=`<button class="cd press" data-go="memories"><b>${svg("photo")}</b><div class="tx"><strong>ذكرياتنا</strong><small>صور الرحلة يوم بيوم</small></div><span class="chev">‹</span></button>`;
-    card.querySelector("b").style.cssText="font-size:0;color:var(--acc)";card.querySelector("svg").style.cssText="width:34px;height:34px"}
+    card.querySelector("svg").style.cssText="width:38px;height:38px"}
   else{const dl=daysLeft(S.trip.date),P=prepList(),done=P.filter(x=>x.done).length;
     const [big,lab]=dl===null?["—","حدد تاريخ السفر"]:dl===1?["بكرة","جهّزوا الشنط"]:dl===0?["اليوم","رحلة سعيدة"]:[num(dl),"يوم على الرحلة"];
     const range=S.trip.date?`${dayDate(1,{day:"numeric"})}–${dayDate(D.length,{day:"numeric",month:"long"})}`:"";
-    card.innerHTML=`<button class="cd press" data-open="prep"><b>${big}</b><div class="tx"><strong>${lab}</strong><small>${range} · <span class="prog">التجهيز ${num(done)}/${num(P.length)} <i><b style="width:${P.length?done/P.length*100:0}%"></b></i></span></small></div><span class="chev">‹</span></button>`}
+    card.innerHTML=`<button class="cd press" data-open="prep"><b>${big}</b><div class="tx"><strong>${lab}</strong><small>${range}${range?" · ":""}<span class="prog">التجهيز ${num(done)}/${num(P.length)} <i><b style="width:${P.length?done/P.length*100:0}%"></b></i></span></small></div><span class="chev">‹</span></button>`}
   renderCal();
-  const ST=stops();$("chapters").classList.toggle("many",ST.length>2);
-  $("chapters").innerHTML=!S.ready?`<div class="ch sk"></div><div class="ch sk"></div>`:ST.length?ST.map((c,i)=>{const ps=S.places.filter(p=>p.city===c.id),m=ps.filter(p=>p.pri==="must").length;
-    return `<button class="ch press" style="${cv(c.id)}" data-go="plan" data-city="${esc(c.id)}"><small>الفصل ${ORD[i]||num(i+1)} · ${num(c.nights)} ${c.nights===1?"ليلة":c.nights===2?"ليلتين":"ليالي"}</small><h2>${esc(c.name)}</h2><p>${ps.length?`${num(ps.length)} أماكن · ${num(m)} ما نفوّته`:"لا أماكن بعد"}</p></button>`}).join("")
-    :`<button class="ch press" data-open="tripsheet" style="grid-column:1/-1"><h2>أضيفوا محطات الرحلة</h2><p>المدن وعدد الليالي في كل مدينة</p></button>`;
+  const ST=stops();
+  $("chapters").innerHTML=!S.ready?`<div class="tile sk" style="min-height:76px"></div><div class="tile sk" style="min-height:76px"></div>`:ST.length?ST.map((c,i)=>{const ps=S.places.filter(p=>p.city===c.id),m=ps.filter(p=>p.pri==="must").length;
+    return `<button type="button" class="tile${c.id===nowCity?" cur":""}" data-go="plan" data-city="${esc(c.id)}"><div class="tn"><span>${esc(c.name)}</span></div><div class="tk">الفصل ${ORD[i]||num(i+1)} · ${nightsTxt(c.nights)}</div><div class="tv">${num(ps.length)}<small>${ps.length?`أماكن · ${num(m)} ما نفوّته`:"أماكن"}</small></div><i class="tstrip" style="background:${pal(c.id).c}"></i></button>`}).join("")
+    :`<button type="button" class="tile add" data-open="tripsheet">＋ أضيفوا محطات الرحلة</button>`;
+  renderHomePrep();
 }
+// الماك: قائمة التجهيز القريبة جنب التقويم
+function renderHomePrep(){const el=$("h-prep");if(!el||innerWidth<1000)return;
+  const L=prepList(),todo=L.filter(x=>!x.done).sort((a,b)=>(b.d??-1)-(a.d??-1)),done=L.length-todo.length;
+  el.innerHTML=`<div class="ch2"><h2>التجهيز</h2><button class="sbtn" type="button" data-open="prep">القائمة كاملة</button></div><div class="m" style="margin-bottom:6px">${num(done)} من ${num(L.length)} خلصت</div>`
+    +(todo.length?`<div class="hp">${todo.slice(0,8).map(x=>`<div class="row"><button class="cbx" type="button" data-hp="${esc(x.id)}" aria-label="${esc(x.t)}">${CHK}</button><span>${esc(x.t)}</span><span class="m">${prepWhen(x)}</span></div>`).join("")}</div>`:`<div class="empty" style="padding:20px 0"><strong>جاهزين 🎉</strong></div>`)}
+$("h-prep").addEventListener("click",e=>{const b=e.target.closest("[data-hp]");if(!b||!S.canWrite)return;const id=b.dataset.hp,old=prepList();b.classList.add("on");navigator.vibrate?.(6);
+  setTimeout(()=>{savePrep(old.map(x=>x.id===id?{...x,done:true}:x));UX.undo("تم ✓ «"+(old.find(x=>x.id===id)?.t||"")+"»",()=>savePrep(old))},300)});
 function nowNext(){
   const i=tripIndex(),ps=dayItems(i),k=ps.findIndex(p=>!p.done),cur=ps[k],nxt=k>=0?ps.slice(k+1).find(p=>!p.done):null;
   if(!ps.length)return `<div class="cd nn"><span class="lb">اليوم ${num(i)}</span><h3>يوم حر، ما فيه خطة</h3><div class="nx">استمتعوا 🙂</div></div>`;
@@ -152,21 +159,23 @@ function loadPhoto(id){if(!PH.has(id))PH.set(id,getDoc(doc(db,"trips",TRIP,"phot
 function fillPhotos(root){root.querySelectorAll("img[data-ph]").forEach(im=>{const id=im.dataset.ph;loadPhoto(id).then(u=>{if(u&&/^data:image\//.test(u)&&im.dataset.ph===id)im.src=u})})}
 const cover=p=>p.photos?.length?`<img class="cover" alt="" data-ph="${esc(p.photos[0])}">`:`<div class="cover ct" style="${cv(p.city)}">${svg(ptype(p))}</div>`;
 
-function seg(el,items,cur,on){el.innerHTML=items.map(([k,v])=>`<button data-k="${k}" aria-pressed="${cur===k}">${v}</button>`).join("");
-  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;on(b.dataset.k);render()}}
+function seg(el,items,cur,on,after=render){el.innerHTML=items.map(([k,v])=>`<button type="button" data-k="${esc(k)}" class="${cur===k?"on":""}" aria-pressed="${cur===k}">${esc(v)}</button>`).join("");
+  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;on(b.dataset.k);after()}}
 function renderPlan(){
   if(!stopOf(S.city))S.city=stops()[0]?.id||"";seg($("p-city"),stops().map(c=>[c.id,c.name]),S.city,k=>S.city=k);
   seg($("p-pri"),[["all","الكل"],["must","ما نفوّته"],["maybe","إذا تيسّر"]],S.pri,k=>S.pri=k);
-  if(!S.ready){$("p-grid").innerHTML=Array.from({length:6},()=>`<div class="card"><div class="cover sk" style="border-radius:0"></div><div class="b"><h3 class="sk">————————</h3><div class="tags"><span class="tag sk">————</span></div></div></div>`).join("");$("p-empty").innerHTML="";return}
+  if(!S.ready){setHead("التخطيط","");$("p-grid").innerHTML=Array.from({length:6},()=>`<div class="pc"><div class="cover sk" style="border-radius:0"></div><div class="b"><h3 class="sk">————————</h3><div class="tags"><span class="tg sk">————</span></div></div></div>`).join("");$("p-empty").innerHTML="";return}
   const ps=S.places.filter(p=>p.city===S.city&&(S.pri==="all"||p.pri===S.pri));
   ps.sort((a,b)=>(a.day||99)-(b.day||99)||ord(a,b));
+  const all=S.places.filter(p=>p.city===S.city);
+  setHead("التخطيط",S.city?`${cname(S.city)} · ${num(all.length)} أماكن · ${num(all.filter(p=>p.pri==="must").length)} ما نفوّته`:"");
   const cn=cname(S.city),pn=S.pri==="must"?" من «ما نفوّته»":S.pri==="maybe"?" من «إذا تيسّر»":"";
   $("p-empty").innerHTML=ps.length?"":`<div class="empty"><span class="ic">${svg("map")}</span><strong>${esc(cn)} ما فيها أماكن${pn} بعد</strong>أضيفي أول مكان، وارفقي صورته ورابطه.<button data-add>أضيفي مكان في ${esc(cn)}</button></div>`;
   $("p-grid").innerHTML=ps.map(p=>{
-    const tags=[`<span class="tag ${p.pri==="must"?"must":""}">${p.pri==="must"?"ما نفوّته":"إذا تيسّر"}</span>`];
-    if(p.day)tags.push(`<span class="tag">يوم ${num(p.day)}</span>`);
-    if(p.photos?.length>1)tags.push(`<span class="tag">${svg("photo")}${num(p.photos.length)}</span>`);
-    return `<button class="card press" data-id="${esc(p.id)}">${cover(p)}<div class="b"><h3>${esc(p.name)}</h3><div class="tags">${tags.join("")}</div></div></button>`}).join("");
+    const tags=[`<span class="tg ${p.pri==="must"?"must":""}">${p.pri==="must"?"ما نفوّته":"إذا تيسّر"}</span>`];
+    if(p.day)tags.push(`<span class="tg">يوم ${num(p.day)}</span>`);
+    if(p.photos?.length>1)tags.push(`<span class="tg">${svg("photo")}${num(p.photos.length)}</span>`);
+    return `<button type="button" class="pc press" data-id="${esc(p.id)}">${cover(p)}<div class="b"><h3>${esc(p.name)}</h3><div class="tags">${tags.join("")}</div></div></button>`}).join("");
   fillPhotos($("p-grid"));
 }
 
@@ -174,12 +183,13 @@ function renderPlan(){
 function renderToday(){
   const D=tripDays();if(S.day>D.length||S.day<1)S.day=1;
   $("t-days").innerHTML=D.map((x,i)=>{const d=i+1;const dt=dayDate(d,{day:"numeric",month:"short"});
-    return `<button data-d="${d}" aria-pressed="${S.day===d}">يوم<b>${num(d)}</b><small>${esc(dt||cname(x.city)||"")}</small></button>`}).join("");
-  const sel=$("t-days").querySelector("[aria-pressed=true]");if(sel)sel.scrollIntoView({inline:"nearest",block:"nearest"});
+    return `<button type="button" data-d="${d}" class="${S.day===d?"on":""}" aria-pressed="${S.day===d}"><span class="dl">يوم</span><b>${num(d)}</b><small>${esc(dt||cname(x.city)||"")}${dt&&x.city?`<span class="cy"> · ${esc(cname(x.city))}</span>`:""}</small></button>`}).join("");
+  const sel=$("t-days").querySelector(".on");if(sel){const r=$("t-days");if(r.scrollWidth>r.clientWidth)r.scrollLeft+=sel.getBoundingClientRect().left-r.getBoundingClientRect().left-(r.clientWidth-sel.offsetWidth)/2}
+  setHead("اليوم",S.trip.date?dayDate(S.day,{weekday:"long",day:"numeric",month:"long"}):"");
   if(!S.ready){$("t-body").innerHTML=`<div class="dayh x sk" style="height:96px"></div><div class="tl">${Array.from({length:4},()=>`<div class="sk" style="height:56px;border-radius:12px;margin-inline-start:82px"></div>`).join("")}</div>`;return}
   const x=D[S.day-1]||{},ps=dayItems(S.day),isToday=tripIndex()===S.day,k=isToday?ps.findIndex(p=>!p.done):-1,w=wxFor(S.day);
   const un=S.places.filter(p=>!p.day&&p.pri==="must").length;
-  const head=`<div class="dayh ${x.city&&stopOf(x.city)?"ct":"x"}" style="${cv(x.city)}"><button class="dedit" data-open="daysheet">تعديل</button><small><span>${esc(dayDate(S.day,{weekday:"long",day:"numeric",month:"long"}))}${x.city?" · "+esc(cname(x.city)):""}</span>${w?`<span>${wxIcon(w.c)} ${w.hi}° / ${w.lo}°</span>`:""}</small><h2>${esc(x.title||"اليوم "+num(S.day))}</h2>${x.move?`<p>التنقل: ${esc(x.move)}</p>`:""}${x.note?`<p>${esc(x.note)}</p>`:""}</div>`;
+  const head=`<div class="dayh ${x.city&&stopOf(x.city)?"ct":"x"}" style="${cv(x.city)}"><button type="button" class="sbtn dedit" data-open="daysheet">تعديل</button><small><span>${esc(dayDate(S.day,{weekday:"long",day:"numeric",month:"long"}))}${x.city?" · "+esc(cname(x.city)):""}</span>${w?`<span>${wxIcon(w.c)} ${w.hi}° / ${w.lo}°</span>`:""}</small><h2>${esc(x.title||"اليوم "+num(S.day))}</h2>${x.move?`<p>التنقل: ${esc(x.move)}</p>`:""}${x.note?`<p>${esc(x.note)}</p>`:""}</div>`;
   const row=(p,i)=>`<div class="ti ${p.pri}${p.done?" done":""}${i===k?" cur":""}" data-pid="${esc(p.id)}">
     <span class="tt">${esc(hhmm(p.time))}</span>
     <button class="dot" data-done="${esc(p.id)}" aria-label="${p.done?"إلغاء تم":"تم"}"><i>${p.done?"✓":""}</i></button>
@@ -189,6 +199,10 @@ function renderToday(){
   $("t-body").innerHTML=head+(ps.length?`<div class="tl${ps.some(p=>p.time)?"":" nt"}" id="tl">${ps.map(row).join("")}</div>`:
     `<div class="empty"><span class="ic">${svg("cal")}</span><strong>يوم ${num(S.day)} فاضي</strong>اختاري أماكن من ${esc(cname(x.city)||"التخطيط")} وحطيها في هذا اليوم.<button data-go="plan" data-city="${esc(x.city||S.city)}">افتحي التخطيط</button></div>`)
     +(un?`<p class="sub2">${num(un)} من «ما نفوّته» ما لها يوم بعد.</p>`:"");
+  // الماك: أماكن مدينة اليوم اللي ما لها يوم، ضغطة تفتحها
+  const fc=x.city||S.city,fr=S.places.filter(p=>!p.day&&p.city===fc).sort((a,b)=>(a.pri==="must"?0:1)-(b.pri==="must"?0:1)||ord(a,b));
+  $("t-fs").textContent=fc?`${cname(fc)} · ${num(fr.length)}`:"";
+  $("t-free").innerHTML=fr.length?`<div class="free">${fr.map(p=>`<div class="row" data-id="${esc(p.id)}" role="button" tabindex="0">${svg(ptype(p))}<span>${esc(p.name)}</span>${p.pri==="must"?`<span class="tg must">ما نفوّته</span>`:""}</div>`).join("")}</div>`:`<div class="m" style="padding:12px 0">كل أماكنها لها أيام ✓</div>`;
 }
 $("t-days").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||drag)return;S.day=+b.dataset.d;render()});
 
@@ -213,12 +227,13 @@ const endDrag=async e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag
   if(e.type==="pointercancel"){render();return}
   if(d.dropDay){const p=S.places.find(x=>x.id===mv),prev={day:p.day,order:p.order};p.day=d.dropDay;p.order=Date.now();render();
     try{await setDoc(doc(db,"trips",TRIP,"places",mv),{day:p.day,order:p.order},{merge:true});
-      snack(`انتقل «${p.name}» ليوم ${num(d.dropDay)}`,async()=>{await setDoc(doc(db,"trips",TRIP,"places",mv),prev,{merge:true})})}
+      UX.undo(`انتقل «${p.name}» ليوم ${num(d.dropDay)}`,()=>setDoc(doc(db,"trips",TRIP,"places",mv),prev,{merge:true}).catch(()=>toast("تعذّر التراجع")))}
     catch(err){toast("تعذّر النقل")}return}
   if(d.to===d.idx){render();return}
   ids.splice(d.to,0,ids.splice(d.idx,1)[0]);
+  const prevOrd=d.rows.map(r=>{const p=S.places.find(x=>x.id===r.dataset.pid);return [p.id,p.order]});
   const b=writeBatch(db);ids.forEach((id,i)=>{const p=S.places.find(x=>x.id===id);p.order=(i+1)*1000;b.set(doc(db,"trips",TRIP,"places",id),{order:p.order},{merge:true})});
-  render();try{await b.commit()}catch(err){toast("تعذّر حفظ الترتيب")}};
+  render();try{await b.commit();UX.undo("انحفظ الترتيب ✓",()=>{const u=writeBatch(db);prevOrd.forEach(([id,o])=>{const p=S.places.find(x=>x.id===id);if(p)p.order=o;u.set(doc(db,"trips",TRIP,"places",id),{order:o},{merge:true})});render();u.commit().catch(()=>toast("تعذّر التراجع"))})}catch(err){toast("تعذّر حفظ الترتيب")}};
 $("t-body").addEventListener("pointerup",endDrag);$("t-body").addEventListener("pointercancel",endDrag);
 
 /* ===== الذكريات ===== */
@@ -250,15 +265,15 @@ function renderPrep(){
     +`<form class="addi" id="prep-add"><span class="plus">+</span><input id="prep-in" placeholder="بند جديد" aria-label="بند جديد" autocomplete="off" enterkeyhint="done"></form>`
     +(done.length?`<button class="psec donebtn${prepOpenDone?" open":""}" id="prep-dt">تم <small>${num(done.length)}</small> <i>‹</i></button>${prepOpenDone?`<div class="grp">${done.map(row).join("")}</div>`:""}`:"");
   if(!todo.length&&done.length)$("prep-list").insertAdjacentHTML("afterbegin",`<div class="empty" style="padding:20px 0 0"><strong>جاهزين 🎉</strong>خلّصتوا كل التجهيز</div>`);
-  $("s-prep").textContent=`${num(done.length)}/${num(L.length)}`}
+  if(SET)SET.draw()}
 $("prep-list").addEventListener("click",e=>{
   const t=e.target.closest("[data-tg]"),r=e.target.closest("[data-rmp]");
   if(e.target.closest("#prep-dt")){prepOpenDone=!prepOpenDone;renderPrep();return}
   if(t){const id=t.dataset.tg,row=t.closest(".row2");row.classList.toggle("on");navigator.vibrate?.(6);
-    setTimeout(()=>savePrep(prepList().map(x=>x.id===id?{...x,done:!x.done}:x)),380);return}
-  if(r){const old=prepList();savePrep(old.filter(x=>x.id!==r.dataset.rmp));snack("انحذف البند",()=>savePrep(old))}});
+    setTimeout(()=>{const old=prepList(),x=old.find(y=>y.id===id);savePrep(old.map(y=>y.id===id?{...y,done:!y.done}:y));if(x)UX.undo((x.done?"رجع «":"تم ✓ «")+x.t+"»",()=>savePrep(old))},380);return}
+  if(r){const old=prepList(),x=old.find(y=>y.id===r.dataset.rmp);savePrep(old.filter(y=>y.id!==r.dataset.rmp));UX.undo(`انحذف «${x?.t||"البند"}»`,()=>savePrep(old))}});
 $("prep-list").addEventListener("submit",e=>{e.preventDefault();const i=$("prep-in"),t=i.value.trim();if(!t)return;
-  savePrep([...prepList(),{id:"u"+Date.now(),t,d:null,done:false}]);setTimeout(()=>$("prep-in")?.focus(),50)});
+  const old=prepList();savePrep([...old,{id:"u"+Date.now(),t,d:null,done:false}]);UX.undo(`انضاف «${t}»`,()=>savePrep(old));setTimeout(()=>$("prep-in")?.focus(),50)});
 // السحب لكشف زر الحذف (في الواجهة العربية الزر على اليسار)
 let sw=null;
 $("prep-list").addEventListener("pointerdown",e=>{const r=e.target.closest(".row2");if(!r||e.target.closest(".cbx"))return;
@@ -271,56 +286,59 @@ const swEnd=e=>{if(!sw||e.pointerId!==sw.id)return;const s=sw;sw=null;if(!s.lock
   const open=s.dx>44;s.r.classList.toggle("open",open);s.r.style.transform=open?"translateX(88px)":""};
 $("prep-list").addEventListener("pointerup",swEnd);$("prep-list").addEventListener("pointercancel",swEnd);
 
-/* ===== التنقل ===== */
+/* ===== التنقل (الصفحات من الكِت: UX.setPage) ===== */
+const PAGES=["home","plan","today","memories"];
+function setHead(t,sub){$("pg-t").textContent=t;$("pg-s").textContent=sub||"";document.title=t==="رحلاتنا"||!t?"رحلاتنا":t+" · رحلاتنا"}
 function render(){
-  for(const v of VIEWS)$("v-"+v).hidden=S.view!==v;
-  document.querySelectorAll(".tabs button").forEach(b=>{if(b.dataset.go===S.view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
-  $("fab").hidden=S.view!=="plan"||!S.canWrite;
-  const ph=phase(),R=document.documentElement;R.dataset.phase=ph;let th={before:"#3f3596",after:"#7a3c2a"}[ph];
-  if(ph==="trip"){const P=pal(tripDays()[tripIndex()-1]?.city);R.style.setProperty("--nl",`linear-gradient(160deg,${P.nl.replace(","," 0%,")} 100%)`);R.style.setProperty("--nd",`linear-gradient(160deg,${P.nd.replace(","," 0%,")} 100%)`);th=P.nl.split(",")[0]}
+  $("fab").hidden=!S.canWrite;$("addBtn").hidden=!S.canWrite;
+  const ph=phase(),R=document.documentElement;R.dataset.phase=ph;
+  if(ph==="trip"){const P=pal(tripDays()[tripIndex()-1]?.city);R.style.setProperty("--nl",`linear-gradient(160deg,${P.nl.replace(","," 0%,")} 100%)`);R.style.setProperty("--nd",`linear-gradient(160deg,${P.nd.replace(","," 0%,")} 100%)`)}
   else{R.style.removeProperty("--nl");R.style.removeProperty("--nd")}
-  document.querySelector('meta[name=theme-color]').content=th;
-  ({home:renderHome,plan:renderPlan,today:renderToday,settings:renderSettings,memories:renderMemories})[S.view]();
-  syncNav();
+  ({home:renderHome,plan:renderPlan,today:renderToday,memories:renderMemories})[S.view]();
+  if(SET)SET.draw();
+  UX.fitLater();
 }
-function go(v){S.view=v;if(location.hash!=="#"+v)history.replaceState(null,"","#"+v);$("scroller").scrollTo(0,0);render()}
+function go(v){if(v==="settings"){openSettings();return}if(!PAGES.includes(v))v="home";if(UX.PAGE===v&&S.view===v){scrollTo(0,0);render();return}UX.setPage(v)}
+UX.onPage=pg=>{S.view=pg;if(location.hash!=="#"+pg)history.replaceState(null,"","#"+pg);render()};
 const fromHash=()=>{const h=location.hash.slice(1);return VIEWS.includes(h)?h:"home"};
-addEventListener("hashchange",()=>{S.view=fromHash();render()});
+addEventListener("hashchange",()=>go(fromHash()));
 
 document.addEventListener("click",e=>{
   if(e.target.closest("#over"))return;
   const dn=e.target.closest("[data-done]");if(dn){toggleDone(dn.dataset.done);return}
   const dv=e.target.closest("[data-drv]");if(dv){const p=S.places.find(x=>x.id===dv.dataset.drv);if(p)showDriver(p);return}
   const op=e.target.closest("[data-open]");if(op){openSheet(op.dataset.open);return}
-  const g=e.target.closest("[data-go]");if(g){if(g.dataset.city)S.city=g.dataset.city;go(g.dataset.go);return}
+  const g=e.target.closest("[data-go]");if(g){if(g.dataset.city)S.city=g.dataset.city;closeAll();go(g.dataset.go);return}
   if(e.target.closest("[data-add]")){openEd(null);return}
   const c=e.target.closest("[data-id]");if(c&&!e.target.closest("a")){openEd(c.dataset.id)}
 });
 async function toggleDone(id){const p=S.places.find(x=>x.id===id);if(!p||!S.canWrite)return;p.done=!p.done;navigator.vibrate?.(8);render();
-  try{await setDoc(doc(db,"trips",TRIP,"places",id),{done:p.done},{merge:true})}catch(e){toast("تعذّر الحفظ")}}
+  const ref=doc(db,"trips",TRIP,"places",id),was=!p.done;
+  try{await setDoc(ref,{done:p.done},{merge:true});UX.undo(p.done?`تم ✓ «${p.name}»`:`رجع «${p.name}» للخطة`,()=>{p.done=was;render();return setDoc(ref,{done:was},{merge:true})})}catch(e){toast("تعذّر الحفظ")}}
 
-/* ===== الأوراق المنبثقة: فتح وإغلاق بحركة، وسحب لتحت للإغلاق ===== */
-function openSheet(id){const s=$(id);if(id==="prep")renderPrep();if(id==="tripsheet")openTrip(false);if(id==="tripsl")renderTrips();if(id==="daysheet")openDay();s.hidden=false;$("scroller").style.overflow="hidden";requestAnimationFrame(()=>requestAnimationFrame(()=>s.classList.add("show")))}
-function closeSheet(id){const s=$(id);if(s.hidden)return;s.classList.remove("show");const pan=s.querySelector(".pan");if(pan.style.transform)pan.style.transform="translateY(100%)";
-  const done=()=>{s.hidden=true;pan.style.transform="";if(document.querySelectorAll(".sheet:not([hidden])").length===0)$("scroller").style.overflow=""};
-  matchMedia("(prefers-reduced-motion:reduce)").matches?done():setTimeout(done,300);if(id==="sheet")S.edit=null}
-document.querySelectorAll(".sheet").forEach(s=>{
-  s.addEventListener("click",e=>{if(e.target===s||e.target.closest("[data-close]"))closeSheet(s.id)});
-  const pan=s.querySelector(".pan");let sy=null,dy=0;
-  pan.addEventListener("pointerdown",e=>{if(!e.target.closest(".grab,.bar")||e.target.closest("button"))return;sy=e.clientY;dy=0;pan.style.transition="none";pan.setPointerCapture(e.pointerId)});
-  pan.addEventListener("pointermove",e=>{if(sy===null)return;dy=Math.max(0,e.clientY-sy);pan.style.transform=`translateY(${dy}px)`});
-  const up=()=>{if(sy===null)return;sy=null;pan.style.transition="";if(dy>90)closeSheet(s.id);else pan.style.transform=""};
-  pan.addEventListener("pointerup",up);pan.addEventListener("pointercancel",up)});
-addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".sheet:not([hidden])").forEach(s=>closeSheet(s.id))});
+/* ===== الأوراق: UX.sheet من الكِت (من تحت بالجوال وتنسحب لتحت، نافذة بالنص بالماك، Esc يقفل) ===== */
+const OPEN={};
+function openSheet(id){if(OPEN[id])return;const el=document.querySelector(`[data-sh="${id}"]`);if(!el)return;
+  if(id==="prep")renderPrep();if(id==="tripsheet")openTrip(false);if(id==="tripsl")renderTrips();if(id==="daysheet")openDay();
+  OPEN[id]=UX.sheet(el.querySelector(".shtl")?.textContent||"",el,()=>{$("store").append(el);delete OPEN[id];if(id==="sheet")S.edit=null})}
+function closeSheet(id){if(OPEN[id])OPEN[id]()}
+function closeAll(){Object.keys(OPEN).forEach(closeSheet);if(SET)SET.close()}
 
 /* ===== ورقة المكان ===== */
-function cityOpts(){$("f-city").innerHTML=stops().map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}
+// المدينة شبكة 3، والأهمية تبويب مقسّم، والنوع شبكة 4 بأيقونة فوق الاسم
+function renderCity(){const L=stops().map(c=>[c.id,c.name]);if(S.fc&&!stopOf(S.fc))L.push([S.fc,S.fc]);
+  $("f-city").innerHTML=L.map(([k,v])=>`<button type="button" class="chip${S.fc===k?" on":""}" data-c="${esc(k)}">${esc(v)}</button>`).join("")}
+$("f-city").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;S.fc=b.dataset.c;renderCity()});
+function renderPri(){seg($("f-pri"),[["must","ما نفوّته"],["maybe","إذا تيسّر"]],S.fp,k=>S.fp=k,renderPri)}
+function moreSum(){const n=$("f-links").value.split(/\s+/).filter(Boolean).length,parts=[];if($("f-tr").value.trim())parts.push("للسوّاق");if(n)parts.push(n===1?"رابط":n===2?"رابطين":`${num(n)} روابط`);if($("f-note").value.trim())parts.push("ملاحظة");$("f-more-s").textContent=parts.join(" · ")}
+function setMore(open){$("f-moreb").hidden=!open;$("f-more").setAttribute("aria-expanded",open);moreSum()}
+$("f-more").onclick=()=>setMore($("f-moreb").hidden);
 function dayOpts(){$("f-day").innerHTML=`<option value="0">بدون يوم</option>`+tripDays().map((x,i)=>{const dt=dayDate(i+1,{day:"numeric",month:"short"});return `<option value="${i+1}">يوم ${num(i+1)}${dt?" · "+dt:""}${x.city?" · "+cname(x.city):""}</option>`}).join("")}
-function renderTypes(){$("f-type").innerHTML=TYPES.map(([k,v])=>`<button type="button" data-t="${k}" aria-pressed="${S.type===k}">${svg(k)}${v}</button>`).join("")}
+function renderTypes(){$("f-type").innerHTML=TYPES.map(([k,v])=>`<button type="button" class="chip${S.type===k?" on":""}" data-t="${k}" aria-pressed="${S.type===k}">${svg(k)}<span>${v}</span></button>`).join("")}
 $("f-type").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.type=b.dataset.t;renderTypes()});
 function renderPhotos(){
-  $("f-photos").innerHTML=S.photos.map((id,i)=>`<div class="ph"><img alt="" data-ph="${esc(id)}"><button type="button" data-rm="${i}" aria-label="إزالة الصورة">×</button></div>`).join("")
-   +`<label class="addph" for="f-file">+ صورة</label>`;
+  $("f-photos").innerHTML=S.photos.map((id,i)=>`<div class="phx"><img alt="" data-ph="${esc(id)}"><button type="button" data-rm="${i}" aria-label="إزالة الصورة">×</button></div>`).join("")
+   +`<label class="addph" for="f-file">＋ صورة</label>`;
   fillPhotos($("f-photos"))}
 $("f-photos").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;S.photos.splice(+b.dataset.rm,1);renderPhotos()});
 
@@ -330,23 +348,25 @@ function nameFromUrl(u){try{const x=new URL(u);
   if(/maps\.apple\.com/.test(x.hostname))return x.searchParams.get("q")||x.searchParams.get("name")||"";
   const q=x.searchParams.get("q")||x.searchParams.get("query");if(q&&!/^-?\d/.test(q))return q}catch(e){}return ""}
 function takeLink(u){const ls=$("f-links").value.split(/\s+/).filter(Boolean);if(!ls.includes(u))ls.push(u);$("f-links").value=ls.join("\n");
-  const n=nameFromUrl(u);if(n){if(!$("f-name").value.trim()||/^https?:/.test($("f-name").value))$("f-name").value=n;if(!$("f-tr").value.trim())$("f-tr").value=n;$("ed-err").textContent="";$("ph-msg").textContent="أخذنا الاسم من الرابط ✓"}
+  const n=nameFromUrl(u);if(n){if(!$("f-name").value.trim()||/^https?:/.test($("f-name").value))$("f-name").value=n;if(!$("f-tr").value.trim())$("f-tr").value=n;$("ed-err").textContent="";$("ph-msg").textContent="أخذنا الاسم من الرابط ✓";moreSum()}
   else{if(/^https?:/.test($("f-name").value))$("f-name").value="";$("ph-msg").textContent="انحفظ الرابط. هذا النوع ما فيه الاسم، اكتبيه فوق";$("f-name").focus()}}
 $("f-name").addEventListener("input",()=>{$("ed-err").textContent="";const v=$("f-name").value.trim();if(/^https?:\/\/\S+$/.test(v))takeLink(v)});
 $("f-links").addEventListener("paste",()=>setTimeout(()=>{const u=$("f-links").value.split(/\s+/).filter(x=>/^https?:/.test(x)).pop();if(u&&!$("f-name").value.trim())takeLink(u)}));
 
-function openEd(id){
+// mk.day: من صفحة «اليوم» المكان الجديد ينحط في اليوم المفتوح ومدينته
+function openEd(id,mk={}){
   if(!S.canWrite)return;
-  const p=id?S.places.find(x=>x.id===id):null;
+  const p=id?S.places.find(x=>x.id===id):null,dd=!p&&mk.day?mk.day:0;
   S.edit=p?p.id:null;S.photos=p?[...(p.photos||[])]:[];S.type=p?ptype(p):"sight";
   $("ed-title").textContent=p?"تعديل المكان":"مكان جديد";
-  $("f-name").value=p?.name||"";$("f-tr").value=p?.tr||"";$("f-city").value=p?.city||S.city;$("f-pri").value=p?.pri||"must";
-  cityOpts();if(p?.city&&!stopOf(p.city))$("f-city").insertAdjacentHTML("beforeend",`<option value="${esc(p.city)}">${esc(p.city)}</option>`);$("f-city").value=p?.city||S.city||stops()[0]?.id||"";dayOpts();$("f-links").value=(p?.links||[]).join("\n");$("f-note").value=p?.note||"";
-  $("f-day").value=String(p?.day||0);$("f-time").value=p?.time||"";
+  $("f-name").value=p?.name||"";$("f-tr").value=p?.tr||"";
+  S.fc=p?.city||(dd&&tripDays()[dd-1]?.city)||S.city||stops()[0]?.id||"";S.fp=p?.pri||"must";renderCity();renderPri();
+  dayOpts();$("f-links").value=(p?.links||[]).join("\n");$("f-note").value=p?.note||"";
+  $("f-day").value=String(p?.day||dd||0);$("f-time").value=p?.time||"";
   $("ed-del").hidden=!p;$("ed-err").textContent="";$("ph-msg").textContent="";
-  renderTypes();renderPhotos();openSheet("sheet");
+  renderTypes();renderPhotos();setMore(!!(p&&(p.tr||p.note||p.links?.length)));openSheet("sheet");
+  if(!p&&innerWidth>=760)setTimeout(()=>$("f-name").focus(),60);
 }
-$("ed-close").onclick=()=>closeSheet("sheet");
 
 // الصورة تتصغر وتنحفظ داخل Firestore (بدون Storage المدفوع): حد المستند 1MB
 function shrink(file){return new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(file);
@@ -376,43 +396,49 @@ $("ed").addEventListener("submit",async e=>{
   e.preventDefault();
   const name=$("f-name").value.trim();if(!name){$("ed-err").textContent="اكتبي اسم المكان أولاً";$("f-name").focus();return}
   if(!S.canWrite){$("ed-err").textContent="الحفظ غير متاح الآن";return}
+  if(!S.fc){$("ed-err").textContent="اختاري المدينة أولًا";return}
   const old=S.edit?S.places.find(x=>x.id===S.edit):null,day=+$("f-day").value,time=$("f-time").value;
   const reorder=!old||old.day!==day||(old.time||"")!==time;
-  const data={name,type:S.type,tr:$("f-tr").value.trim(),city:$("f-city").value,pri:$("f-pri").value,links:$("f-links").value.split(/\s+/).map(s=>s.trim()).filter(Boolean),
+  const data={name,type:S.type,tr:$("f-tr").value.trim(),city:S.fc,pri:S.fp,links:$("f-links").value.split(/\s+/).map(s=>s.trim()).filter(Boolean),
     note:$("f-note").value.trim(),day,time,photos:S.photos,done:old?.done||false,
     order:reorder?orderFor(day,time,old?.id,old?.order):old.order,created:old?.created||Date.now()};
   // بدون نت: الكتابة تنحفظ في الجهاز وتتزامن لحالها لما يرجع النت، فما ننتظر تأكيد السيرفر
-  try{const ref=S.edit?doc(db,"trips",TRIP,"places",S.edit):doc(collection(db,"trips",TRIP,"places"));const p=setDoc(ref,data);S.city=data.city;closeSheet("sheet");navigator.vibrate?.(10);await p}
+  try{const ref=S.edit?doc(db,"trips",TRIP,"places",S.edit):doc(collection(db,"trips",TRIP,"places"));const p=setDoc(ref,data);S.city=data.city;closeSheet("sheet");navigator.vibrate?.(10);
+    let prev=null;if(old){const {id:_,...o}=old;prev=o}
+    UX.undo(old?`انحفظ «${name}» ✓`:`انضاف «${name}» ✓`,()=>prev?setDoc(ref,prev):deleteDoc(ref));await p}
   catch(err){toast(err?.code==="permission-denied"?"ليس لديك صلاحية التعديل":"تعذّر الحفظ، حاولي مرة أخرى")}
 });
 // الحذف مباشر مع «تراجع» 5 ثواني
 $("ed-del").onclick=async()=>{
   const id=S.edit,p=S.places.find(x=>x.id===id);if(!p)return;const {id:_,...data}=p;closeSheet("sheet");
-  try{await deleteDoc(doc(db,"trips",TRIP,"places",id));snack(`انحذف «${p.name}»`,()=>setDoc(doc(db,"trips",TRIP,"places",id),data))}catch(err){toast("تعذّر الحذف")}};
+  try{await deleteDoc(doc(db,"trips",TRIP,"places",id));UX.undo(`انحذف «${p.name}»`,()=>setDoc(doc(db,"trips",TRIP,"places",id),data))}catch(err){toast("تعذّر الحذف")}};
 
 
-/* ===== رسائل قصيرة ===== */
-let snackT,snackFn=null;
-function snack(t,undo){$("snack-t").textContent=t;snackFn=undo||null;$("snack-b").hidden=!undo;$("snack").hidden=false;clearTimeout(snackT);snackT=setTimeout(()=>{$("snack").hidden=true;snackFn=null;netNote()},5000)}
-$("snack-b").onclick=async()=>{const f=snackFn;snackFn=null;$("snack").hidden=true;clearTimeout(snackT);if(f){try{await f()}catch(e){toast("تعذّر التراجع")}}};
-const toast=t=>snack(t);
-function netNote(){if(!navigator.onLine){$("snack-t").textContent="بدون إنترنت: تشوفون آخر نسخة، والتعديلات تتزامن لما يرجع النت";$("snack-b").hidden=true;$("snack").hidden=false}else if(!snackFn)$("snack").hidden=true}
-addEventListener("online",netNote);addEventListener("offline",netNote);
+/* ===== رسائل قصيرة: «تراجع» والرسائل من الكِت ===== */
+const toast=t=>UX.toast(t);
 
-/* ===== الإعدادات ===== */
-function renderSettings(){const t=localStorage.getItem("theme")||"auto";$("s-theme").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t));
-  $("s-trip").textContent=tripName();
-  $("s-prep").textContent=`${num(prepList().filter(x=>x.done).length)}/${num(prepList().length)}`}
-function applyTheme(){const t=localStorage.getItem("theme")||"auto";if(t==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t}
-applyTheme();
-$("s-theme").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;localStorage.setItem("theme",b.dataset.t);applyTheme();renderSettings()});
-$("s-out").addEventListener("click",()=>signOut(auth));
-
-/* ===== عنوان صغير يظهر فوق لما يختفي العنوان الكبير ===== */
-const navT=$("nav-t"),navB=$("navbar");
-const titleIO=new IntersectionObserver(es=>{for(const e of es)if(!e.target.closest("section").hidden)navB.classList.toggle("on",!e.isIntersecting)},{rootMargin:"-50px 0px 0px 0px"});
-document.querySelectorAll(".head h1").forEach(h=>titleIO.observe(h));
-function syncNav(){const h=document.querySelector(`#v-${S.view} .head h1`);navT.textContent=h?h.textContent:"";if(!h)navB.classList.remove("on")}
+/* ===== الإعدادات: ورقة بقوائم مجمّعة مثل إعدادات الآيفون ===== */
+const SIC={edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',trips:'<path d="M3 7h18v13H3z"/><path d="M8 7V4h8v3"/>',prep:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
+  demo:'<path d="M8 5.5v13l10.5-6.5z"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'};
+const sgi=(k,bg)=>`<span class="sgi" style="background:${bg}"><svg viewBox="0 0 24 24">${SIC[k]}</svg></span>`;
+let SET=null;
+function openSettings(){if(SET)return;const c=document.createElement("div");
+  c.innerHTML=`<div class="sgh">الرحلة</div><div class="sgl">
+    <button type="button" class="si" data-open="tripsheet">${sgi("edit","var(--acc)")}<span class="sgt">تعديل الرحلة</span><span class="v" id="s-trip"></span><span class="sgc">‹</span></button>
+    <button type="button" class="si" data-open="tripsl">${sgi("trips","var(--i-orange)")}<span class="sgt">رحلاتنا</span><span class="v" id="s-trips"></span><span class="sgc">‹</span></button>
+    <button type="button" class="si" data-open="prep">${sgi("prep","var(--ok)")}<span class="sgt">قائمة التجهيز</span><span class="v" id="s-prep"></span><span class="sgc">‹</span></button></div>
+    <div class="sgh">المظهر</div><div class="sgl"><div class="frm" id="s-theme"></div></div>
+    <div class="sgh">التجربة</div><div class="sgl"><label class="si">${sgi("demo","var(--demo)")}<span class="ck">وضع العرض (بيانات وهمية)<input type="checkbox" id="s-demo"${UX.isDemo()?" checked":""}></span></label></div>
+    <div class="m" style="padding:6px 16px 0">جرّبوا أي شي على رحلة وهمية، ورحلتكم ما تتغيّر.</div>
+    <div class="sgh">الحساب</div><div class="sgl"><div class="si">${sgi("mail","var(--i-gray)")}<span class="sgt">الإيميل</span><span class="v" dir="ltr">${esc(S.email||"")}</span></div>
+    <button type="button" class="si red" id="s-out">تسجيل الخروج</button></div>`;
+  UX.themePicker(c.querySelector("#s-theme"));
+  c.querySelector("#s-demo").onchange=e=>UX.setDemo(e.target.checked);
+  c.querySelector("#s-out").onclick=()=>signOut(auth);
+  const close=UX.sheet("الإعدادات",c,()=>{SET=null;if(location.hash==="#settings")history.replaceState(null,"","#"+S.view)});
+  c.closest(".shc")?.classList.add("full");
+  SET={close,draw(){c.querySelector("#s-trip").textContent=tripName();c.querySelector("#s-trips").textContent=S.trips.length?num(S.trips.length):"";
+    const P=prepList();c.querySelector("#s-prep").textContent=`${num(P.filter(x=>x.done).length)}/${num(P.length)}`}};SET.draw()}
 
 /* ===== الرحلات: تعديل، رحلة جديدة، التنقل بينها ===== */
 const nightsTxt=n=>n===1?"ليلة":n===2?"ليلتين":`${num(n)} ليالي`;
@@ -459,28 +485,49 @@ $("tf").addEventListener("submit",async e=>{e.preventDefault();
   for(const c of st){const k=Object.entries(KNOWN).find(([id,v])=>v.name===c.name);if(k){Object.assign(c,{lat:k[1].lat,lon:k[1].lon,en:k[1].en})}else if(c.lat==null){Object.assign(c,await geo(c.name))}
     for(const f of ["lat","lon","en"])if(c[f]==null)delete c[f]}
   const data={name,date,from,stops:st,days:buildDays(st,TF.isNew?[]:tripDays())};
-  try{if(TF.isNew){const ref=doc(collection(db,"trips"));await setDoc(ref,{...data,created:Date.now()});closeSheet("tripsheet");closeSheet("tripsl");switchTrip(ref.id);go("home");snack(`انضافت «${name}»`)}
-    else{const p=setDoc(doc(db,"trips",TRIP),data,{merge:true});closeSheet("tripsheet");wxOnce=false;await p;snack("انحفظت الرحلة")}}
+  try{if(TF.isNew){const ref=doc(collection(db,"trips")),was=TRIP;await setDoc(ref,{...data,created:Date.now()});closeAll();switchTrip(ref.id);go("home");
+      UX.undo(`انضافت «${name}»`,()=>{switchTrip(was);go("home");return deleteDoc(ref)})}
+    else{const T=S.trip,prev={name:T.name??null,date:T.date??null,from:T.from??null,stops:T.stops??null,days:T.days??null},ref=doc(db,"trips",TRIP);
+      const p=setDoc(ref,data,{merge:true});closeSheet("tripsheet");wxOnce=false;await p;UX.undo("انحفظت الرحلة ✓",()=>{wxOnce=false;return setDoc(ref,prev,{merge:true})})}}
   catch(err){$("tf-err").textContent="تعذّر الحفظ، حاولوا مرة ثانية"}
   finally{$("tf-save").textContent="حفظ";$("tf-save").disabled=false}});
 function renderTrips(){const L=[...S.trips].sort((a,b)=>(b.date||"").localeCompare(a.date||""));
   $("tl-list").innerHTML=L.map(t=>{const nm=t.name||(t.id==="main"?"المدينة المنورة وإسطنبول":"رحلة");const dt=t.date?new Date(t.date+"T00:00").toLocaleDateString(AR,{day:"numeric",month:"long",year:"numeric"}):"بدون تاريخ";
-    return `<button class="cell trp" data-trip="${esc(t.id)}"><span><b>${esc(nm)}</b><small>${esc(dt)}</small></span>${t.id===TRIP?`<span class="ok">✓</span>`:""}</button>`}).join("")}
-$("tl-list").addEventListener("click",e=>{const b=e.target.closest("[data-trip]");if(!b)return;closeSheet("tripsl");if(b.dataset.trip!==TRIP){switchTrip(b.dataset.trip);go("home")}});
-$("tl-new").onclick=()=>{openTrip(true);const s=$("tripsheet");s.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>s.classList.add("show")))};
+    const st=Array.isArray(t.stops)?t.stops:[],n=st.reduce((a,c)=>a+(c.nights||0),0),days=Array.isArray(t.days)&&t.days.length?t.days.length:st.length?n+1:0;
+    return `<button type="button" class="tile${t.id===TRIP?" cur":""}" data-trip="${esc(t.id)}"><div class="tn"><span>${t.id===TRIP?"✓ ":""}${esc(nm)}</span></div><div class="tk">${esc(dt)}</div><div class="tv">${days?num(days):"—"}<small>${days?"أيام":""}</small></div><i class="tstrip" style="background:${PAL[(st[0]?.c??0)%PAL.length].c}"></i></button>`}).join("")}
+$("tl-list").addEventListener("click",e=>{const b=e.target.closest("[data-trip]");if(!b)return;if(b.dataset.trip!==TRIP){const was=TRIP,id=b.dataset.trip;closeAll();switchTrip(id);go("home");UX.undo("انتقلتوا لرحلة ثانية",()=>{switchTrip(was);go("home")})}else closeSheet("tripsl")});
+$("tl-new").onclick=()=>{openSheet("tripsheet");openTrip(true);$("tf-title").textContent="رحلة جديدة";document.querySelectorAll(".sheet .shh").forEach(h=>{if(h.nextElementSibling===$("tf"))h.textContent="رحلة جديدة"})};
 // تعديل عنوان اليوم ووسيلة التنقل
 function openDay(){const x=tripDays()[S.day-1]||{};$("dy-title").textContent=`يوم ${num(S.day)}${dayDate(S.day,{day:"numeric",month:"long"})?" · "+dayDate(S.day,{weekday:"long",day:"numeric",month:"long"}):""}`;
   $("dy-t").value=x.title||"";$("dy-m").value=x.move||"";$("dy-n").value=x.note||""}
 $("dy").addEventListener("submit",async e=>{e.preventDefault();if(!S.canWrite)return;const D=tripDays().map(x=>({...x}));const i=S.day-1;if(!D[i])return;
   D[i].title=$("dy-t").value.trim();D[i].move=$("dy-m").value.trim();D[i].note=$("dy-n").value.trim();
   const upd={days:D};if(!Array.isArray(S.trip.stops)||!S.trip.stops.length)upd.stops=stops().map(c=>({...c}));
-  S.trip.days=D;closeSheet("daysheet");render();try{await setDoc(doc(db,"trips",TRIP),upd,{merge:true})}catch(err){toast("تعذّر الحفظ")}});
+  const prevD=S.trip.days??null,ref=doc(db,"trips",TRIP);
+  S.trip.days=D;closeSheet("daysheet");render();try{await setDoc(ref,upd,{merge:true});UX.undo(`انحفظ يوم ${num(S.day)} ✓`,()=>setDoc(ref,{days:prevD},{merge:true}))}catch(err){toast("تعذّر الحفظ")}});
 
-S.view=fromHash();render();
+/* ===== الكِت: الصفحات، الأزرار، الاختصارات، السحب ===== */
+$("fab").onclick=$("addBtn").onclick=()=>openEd(null,S.view==="today"?{day:S.day}:{});
+$("setBtn").onclick=()=>openSettings();
+$("demoBtn").onclick=()=>UX.setDemo(!UX.isDemo());$("demoBtn").classList.toggle("demo-on",UX.isDemo());
+UX.keys.KeyN=()=>openEd(null,S.view==="today"?{day:S.day}:{});
+// «اليوم»: الأسهم والسحب تقلب الأيام. بالعربي اللي بعده على اليسار
+function stepDay(dir){if(S.view!=="today")return;const n=S.day+dir;if(n<1||n>tripDays().length)return;S.day=n;render();
+  const b=$("t-body");b.classList.remove("swl","swr");void b.offsetWidth;b.classList.add(dir>0?"swl":"swr")}
+UX.keys.ArrowLeft=()=>stepDay(1);UX.keys.ArrowRight=()=>stepDay(-1);
+let tsw=null;
+document.addEventListener("touchstart",e=>{tsw=null;if(S.view!=="today"||e.touches.length!==1||e.target.closest(".hd,input,textarea,select,.days,.sheet,.tabs,.hdr,#over,.undo"))return;const p=e.touches[0];tsw={x:p.clientX,y:p.clientY,t:Date.now()}},{passive:true});
+document.addEventListener("touchend",e=>{if(!tsw||drag)return;const s=tsw;tsw=null;const p=e.changedTouches[0],dx=p.clientX-s.x,dy=p.clientY-s.y;
+  if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6||Date.now()-s.t>700)return;stepDay(dx>0?1:-1)},{passive:true});
+addEventListener("resize",()=>{if(S.view==="home")renderHomePrep()});
+
+const first=fromHash();S.view=first==="settings"?"home":first;
+UX.init({page:S.view});
+if(first==="settings")openSettings();
 
 /* ===== الدخول والبيانات ===== */
 const gate=(text,btn,msg="")=>{$("gate").hidden=!text;$("g-text").textContent=text||"";$("g-in").hidden=!btn;$("g-msg").textContent=msg};
-$("g-in").onclick=async()=>{gate("رحلاتنا الخاصة",true,"");try{await signInWithPopup(auth,new GoogleAuthProvider())}
+$("g-in").onclick=async()=>{if(!navigator.onLine){gate("رحلاتنا الخاصة",true,"الدخول يحتاج نت");return}gate("رحلاتنا الخاصة",true,"");try{await signInWithPopup(auth,new GoogleAuthProvider())}
   catch(e){if(/popup-blocked|operation-not-supported|popup-closed/.test(e.code||""))return signInWithRedirect(auth,new GoogleAuthProvider());gate("رحلاتنا الخاصة",true,"تعذّر الدخول، حاولي مرة أخرى")}};
 getRedirectResult(auth).catch(()=>{});
 
@@ -498,20 +545,18 @@ let got={trip:false,places:false},wxOnce=false,tripUnsubs=[];
 function subTrip(){tripUnsubs.forEach(f=>f());tripUnsubs=[];S.ready=false;got={trip:false,places:false};wxOnce=false;S.places=[];S.trip={};
   tripUnsubs.push(onSnapshot(doc(db,"trips",TRIP),s=>{if(!s.exists()&&TRIP!=="main"){switchTrip("main");return}S.trip=s.exists()?{...s.data()}:{};got.trip=true;if(!stopOf(S.city))S.city=stops()[0]?.id||"";ready();render()},e=>e.code==="permission-denied"&&denied()));
   tripUnsubs.push(onSnapshot(collection(db,"trips",TRIP,"places"),snap=>{if(drag)return;S.places=snap.docs.map(d=>({id:d.id,...d.data()}));got.places=true;ready();render()},e=>e.code==="permission-denied"&&denied()))}
-function switchTrip(id){TRIP=id;localStorage.setItem("trip",id);S.day=1;S.city="";PH.clear();subTrip();render()}
+function switchTrip(id){TRIP=id;localStorage.setItem(TK,id);S.day=1;S.city="";PH.clear();subTrip();render()}
 const ready=()=>{if(got.trip&&got.places&&!S.ready){S.ready=true}if(S.ready&&!wxOnce&&S.trip.date){wxOnce=true;loadWeather()}};
 onAuthStateChanged(auth,async u=>{
   unsubs.forEach(f=>f());unsubs=[];tripUnsubs.forEach(f=>f());tripUnsubs=[];S.ready=false;got={trip:false,places:false};
   if(!u){S.canWrite=false;gate("رحلاتنا الخاصة",true);return}
   gate("");render();
-  $("s-email").textContent=u.email||"";
+  S.email=u.email||"";
   try{await checkAccess()}catch(e){return denied()}
   S.canWrite=true;
   subTrip();
-  unsubs.push(onSnapshot(collection(db,"trips"),snap=>{S.trips=snap.docs.map(d=>({id:d.id,...d.data()}));if(!$("tripsl").hidden)renderTrips()},()=>{}));
-  netNote();
+  unsubs.push(onSnapshot(collection(db,"trips"),snap=>{S.trips=snap.docs.map(d=>({id:d.id,...d.data()}));if(OPEN.tripsl)renderTrips();if(SET)SET.draw()},()=>{}));
+  UX.netStatus();
 });
 
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
-// منع التكبير بالقرص في iOS
-for(const ev of["gesturestart","gesturechange","gestureend"])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+// الـ Service Worker ومنع الزوم من الكِت (UX.init)
