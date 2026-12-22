@@ -1,0 +1,42 @@
+name: Deploy to Firebase Hosting
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - name: Skip until the deploy key is added
+        if: env.SA == ''
+        run: echo "::warning::FIREBASE_SERVICE_ACCOUNT secret is missing, skipping deploy"
+      - uses: actions/checkout@v4
+        if: env.SA != ''
+        with:
+          persist-credentials: false
+      # ننشر ملفات التطبيق المسماة بس: ملف المفتاح المؤقت ينكتب في مجلد المستودع وما لازم ينتشر
+      - name: Collect site files
+        if: env.SA != ''
+        run: |
+          mkdir -p dist/ux-kit
+          cp ux-kit/ux-kit.css ux-kit/ux-kit.js dist/ux-kit/
+          cp -r splash dist/
+          cp index.html app.js db.js demo-fb.js seed.js firebase-config.js rehlatna.css rehlatna-ux.js sw.js manifest.webmanifest apple-touch-icon.png icon-*.png dist/
+          # كل ملف يحتاجه التطبيق وهو بدون نت لازم يكون موجود
+          node -e 'const s=require("fs").readFileSync("sw.js","utf8").match(/const SHELL = (\[.*?\]);/s)[1];for(const f of eval(s))require("fs").accessSync("dist/"+f)'
+      - uses: google-github-actions/auth@v2
+        if: env.SA != ''
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      # أول مرة بس: إنشاء الموقع. بعدها يفشل لأنه موجود، وهذا عادي
+      - name: Create the site once
+        if: env.SA != ''
+        continue-on-error: true
+        run: npx -y firebase-tools@13 hosting:sites:create rehlatna-sa --project masareef-f1069 --non-interactive
+      - name: Deploy to https://rehlatna-sa.web.app
+        if: env.SA != ''
+        run: npx -y firebase-tools@13 deploy --only hosting --project masareef-f1069 --non-interactive
