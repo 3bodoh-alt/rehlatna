@@ -1,6 +1,7 @@
 // Service Worker من قالب الكِت: يفتح بسرعة على نت ضعيف ويشتغل بدون نت. البيانات نفسها في ذاكرة Firestore المحلية
 // غيّر V مع كل نشر
-const V = 'rehlatna-v15';
+const V = 'rehlatna-v16';
+const OLD = location.hostname.endsWith('.github.io');
 const SHELL = ['./', 'index.html', 'ux-kit/ux-kit.css', 'ux-kit/ux-kit.js', 'rehlatna.css', 'rehlatna-ux.js', 'app.js', 'db.js', 'demo-fb.js', 'firebase-config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -11,6 +12,8 @@ const CACHE_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'www.gstatic.c
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
+  // الرابط القديم (GitHub Pages) انتقل. التحويل من هنا يبقى شغالًا على الجوالات حتى بعد ما يوقف الموقع القديم
+  if (OLD && e.request.mode === 'navigate') { e.respondWith(Response.redirect('https://rehlatna-sa.web.app/')); return; }
   if (u.origin === location.origin) {
     // من الشبكة أولًا. لو ما ردّت خلال ثانيتين (نت ضعيف) أو ما فيه نت: من الذاكرة، والتحميل يكمل بالخلفية
     const shell = SHELL_URLS.has(u.origin + u.pathname);
